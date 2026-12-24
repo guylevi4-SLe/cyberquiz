@@ -35,7 +35,10 @@
   }
   function rich(s) {
     return String(s).split(/(`[^`]+`)/).map(p => p.length > 2 && p[0] === '`' && p.endsWith('`') ? `<code dir="ltr">${esc(p.slice(1, -1))}</code>`
-      : p.split(/([\u0590-\u05ff]+)/).map((x, i) => i % 2 ? x : splitRun(x).map(ltrRun).join('')).join('')).join('');
+      : p.split(/(\([\u0590-\u05ff -]+(?: [A-Z]+)?\))/).map((h, k) => k % 2 ? h : hebrewRuns(h)).join('')).join(''); // a Hebrew word in brackets stands between two English runs
+  }
+  function hebrewRuns(p) {
+    return p.split(/([\u0590-\u05ff]+)/).map((x, i) => i % 2 ? x : splitRun(x).map(ltrRun).join('')).join('');
   }
   const KW = {
     python: 'def|return|for|in|if|else|elif|while|class|import|from|as|with|try|except|finally|raise|lambda|yield|not|and|or|is|None|True|False|global|nonlocal|pass|break|continue|assert|del|async|await|match|case',
@@ -191,14 +194,19 @@
   }
 
   /* ---------- a question ---------- */
+  const heName = c => bank.he[c.n] || bank.he[c.n.replace(/ \(.*\)$/, '')] || ''; // common Hebrew word for a concept's name
+  const heTag = c => heName(c) ? ` <span class="mut he">(${esc(heName(c))})</span>` : '';
   function optText(v, i, reveal) {
     const a = v.a[i];
     if (Array.isArray(a)) return a.map((t, j) => `<span class="p"><b><bdi dir="ltr">${esc(v.pair[j])}</bdi>:</b> ${rich(t)}</span>`).join('');
     const extra = reveal && v.names ? `<span class="p mut sm">${rich('זה ' + v.names[i])}</span>` : '';
-    if (!HEB.test(a)) return `<span class="ltr"${v.kind === 'c' ? ' style="font-family:inherit;font-size:inherit"' : ''}>${esc(a.replace(/`/g, ''))}</span>` + extra;
+    const g = /^([^\u0590-\u05ff]+) \(([^()]*[\u0590-\u05ff][^()]*)\)$/.exec(a); // an English option with its Hebrew word
+    if (g && !/[(,]/.test(g[1])) return `<span class="p"><bdi dir="ltr">${esc(g[1].replace(/`/g, ''))}</bdi> <span class="mut he">(${esc(g[2])})</span></span>` + extra;
+    if (!HEB.test(a)) return `<span class="ltr"${v.kind === 'c' || v.a.some(x => /[A-Za-z] \([\u0590-\u05ff]/.test(x)) ? ' style="font-family:inherit;font-size:inherit"' : ''}>${esc(a.replace(/`/g, ''))}</span>` + extra;
     return `<span class="p">${rich(a)}</span>` + extra;
   }
   function question(step, v, o) {
+    v = E.gloss(bank, v, o.reveal);
     const it = (v.kind === 'q' ? st().items : st().concepts)[v.id], done = o.reveal;
     const cls = i => !done ? step.ans === i ? ' sel' : '' : i === 0 ? ' ok' : step.ans === i ? ' no1' : ' dim';
     const order = step.o.concat([-1]);
@@ -210,7 +218,7 @@
   const linked = v => v.kind === 'q' && v.concepts.length ? `<div class="chips">${v.concepts.map(c => `<button class="btn q sm" data-a="con" data-v="${esc(c)}"><bdi dir="ltr">${esc(bank.c.get(c).n)}</bdi></button>`).join('')}</div>` : '';
   function feedback(step, v, open) {
     const ok = step.ans === 0, i = step.ans;
-    let why = `<p>${rich(v.e)}</p>`;
+    let why = `<p>${rich(E.gloss(bank, v, true).e)}</p>`;
     if (!ok && i > 0 && v.defs) why += `<p class="sm">${rich('בחרת ' + v.a[i] + ': ' + v.defs[i])}</p>`;
     if (ok) return `<div class="fb g" role="status"><div class="t">${ic('ok')}נכון</div><details class="acc"${open ? ' open' : ''}><summary>הצגת הסבר</summary><div class="stack">${why}${linked(v)}</div></details></div>`;
     return `<div class="fb b" role="status"><div class="t">${ic('x')}${i === -1 ? 'לא נורא, זו הדרך ללמוד' : 'לא נכון'}</div><p><b>התשובה הנכונה:</b> ${Array.isArray(v.a[0]) ? 'מסומנת למעלה.' : HEB.test(v.a[0]) ? rich(v.a[0]) : `<bdi dir="ltr">${esc(v.a[0].replace(/`/g, ''))}</bdi>`}</p>${why}${linked(v)}</div>`;
@@ -277,7 +285,7 @@
   }
   const scoreTable = by => `<div class="tw"><table><thead><tr><th>נושא</th><th>נכונות</th><th>הצלחה</th></tr></thead><tbody>${bank.subjects.filter(s => by[s.id]).map(s => `<tr><td>${rich(s.name)}</td><td>${+by[s.id][1]} מתוך ${+by[s.id][0]}</td><td>${pct(by[s.id][1], by[s.id][0])}%</td></tr>`).join('')}</tbody></table></div>`;
   function reviewList(pairs) {
-    return `<div>${pairs.filter(p => p[1]).map(([x, v]) => `<details class="dict"><summary><span class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="lv l${x.ans === 0 ? 3 : x.ans == null ? 0 : 1}" style="padding-top:5px">${ic(x.ans === 0 ? 'l3' : x.ans == null ? 'l0' : 'l1')}<span class="sr">${x.ans === 0 ? 'נכון' : x.ans == null ? 'לא נענתה' : 'שגוי'}</span></span><span>${rich(v.q)}${v.quote ? `<span class="mut sm" style="display:block">${rich(v.quote)}</span>` : ''}<span class="mut sm" style="display:block">${rich(bank.subjectName[v.s])}, ${rich(bank.subName(v.s, v.sub))}</span></span></span></summary>
+    return `<div>${pairs.filter(p => p[1]).map(([x, w]) => [x, E.gloss(bank, w, true)]).map(([x, v]) => `<details class="dict"><summary><span class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="lv l${x.ans === 0 ? 3 : x.ans == null ? 0 : 1}" style="padding-top:5px">${ic(x.ans === 0 ? 'l3' : x.ans == null ? 'l0' : 'l1')}<span class="sr">${x.ans === 0 ? 'נכון' : x.ans == null ? 'לא נענתה' : 'שגוי'}</span></span><span>${rich(v.q)}${v.quote ? `<span class="mut sm" style="display:block">${rich(v.quote)}</span>` : ''}<span class="mut sm" style="display:block">${rich(bank.subjectName[v.s])}, ${rich(bank.subName(v.s, v.sub))}</span></span></span></summary>
       <div class="in">${v.code ? code(v.code, v.lang) : ''}<div class="opts">${x.ans === 0 ? '' : `<div class="opt no1"><span class="no">${ic('x')}</span><span class="tx">${x.ans == null ? 'לא נענתה' : x.ans === -1 ? 'לא יודע' : optText(v, x.ans, true)}</span></div>`}<div class="opt ok"><span class="no">${ic('ok')}</span><span class="tx">${optText(v, 0, true)}</span></div></div><p style="white-space:pre-line">${rich(v.e)}</p>${linked(v)}</div></details>`).join('')}</div>`;
   }
 
@@ -320,8 +328,8 @@
     const q = df.q.trim().toLowerCase();
     const l = bank.concepts.filter(c => (!df.s || c.s.includes(df.s)) && (!df.sub || (c.s.includes(df.s) && c.sub === df.sub)) && (!df.d || c.d === +df.d) &&
       (df.l === '' || (df.l === 'p' ? c.p : df.l === 'f' ? E.inMistakes(st().concepts[c.id]) : df.l === 'due' ? E.isDue(st().concepts[c.id], Date.now()) : E.conceptLevel(st().concepts[c.id]) === +df.l)) &&
-      (!q || c.n.toLowerCase().includes(q) || (c.al || []).some(a => a.toLowerCase().includes(q)) || c.t.toLowerCase().includes(q)));
-    const rank = c => { const n = c.n.toLowerCase(), al = (c.al || []).map(a => a.toLowerCase()); return n === q || al.includes(q) ? 0 : n.startsWith(q) ? 1 : n.includes(q) || al.some(a => a.includes(q)) ? 2 : 3; };
+      (!q || c.n.toLowerCase().includes(q) || (c.al || []).some(a => a.toLowerCase().includes(q)) || c.t.toLowerCase().includes(q) || heName(c).includes(q)));
+    const rank = c => { const n = c.n.toLowerCase(), al = (c.al || []).concat(heName(c) || []).map(a => a.toLowerCase()); return n === q || al.includes(q) ? 0 : n.startsWith(q) ? 1 : n.includes(q) || al.some(a => a.includes(q)) ? 2 : 3; };
     return l.sort((a, b) => (q ? rank(a) - rank(b) : 0) || a.n.localeCompare(b.n, 'en'));
   }
   function conceptBody(c) {
@@ -335,7 +343,7 @@
   function dictList() {
     const l = dictItems();
     if (!l.length) return '<div class="empty"><h2>לא נמצאו מושגים</h2><p class="mut">אפשר לנסות מילה אחרת או להסיר חלק מהסינון.</p><button class="btn" data-a="dclear">ניקוי הסינון</button></div>';
-    return `<div class="row sb" style="padding-bottom:10px"><p class="mut num">${nq(l.length, 'מושג אחד', 'מושגים')}</p><button class="btn q" data-a="dprac">תרגול המושגים האלה</button></div>` + l.slice(0, df.lim).map(c => `<details class="dict" data-id="${esc(c.id)}"${df.open === c.id ? ' open' : ''}><summary><span class="row sb" style="flex-wrap:nowrap"><bdi class="nm" dir="ltr">${esc(c.n)}</bdi>${lv(E.conceptLevel(st().concepts[c.id]))}</span><span>${rich(c.t)}</span></summary><div class="in">${df.open === c.id ? conceptBody(c) : ''}</div></details>`).join('') + (l.length > df.lim ? '<button class="btn" data-a="dmore" style="width:100%;margin-top:14px">הצגת מושגים נוספים</button>' : '');
+    return `<div class="row sb" style="padding-bottom:10px"><p class="mut num">${nq(l.length, 'מושג אחד', 'מושגים')}</p><button class="btn q" data-a="dprac">תרגול המושגים האלה</button></div>` + l.slice(0, df.lim).map(c => `<details class="dict" data-id="${esc(c.id)}"${df.open === c.id ? ' open' : ''}><summary><span class="row sb" style="flex-wrap:nowrap"><span><bdi class="nm" dir="ltr">${esc(c.n)}</bdi>${heTag(c)}</span>${lv(E.conceptLevel(st().concepts[c.id]))}</span><span>${rich(c.t)}</span></summary><div class="in">${df.open === c.id ? conceptBody(c) : ''}</div></details>`).join('') + (l.length > df.lim ? '<button class="btn" data-a="dmore" style="width:100%;margin-top:14px">הצגת מושגים נוספים</button>' : '');
   }
   function dictView() {
     const sel = (k, t, o) => `<label class="f">${t}<select data-df="${k}">${o.map(([v, n]) => `<option value="${esc(v)}"${String(df[k]) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
@@ -444,7 +452,7 @@
     dialog(`<div class="stack l"><h2>לשחזר את הגיבוי?</h2><p>בקובץ יש התקדמות ב־${n} שאלות וב־${c} מושגים, ו־${Object.keys(s.exams).length} סימולציות. היא תתווסף למה שכבר שמור כאן.</p><div class="row"><button class="btn p" data-a="pend">שחזור</button><button class="btn" data-a="close">ביטול</button></div></div>`);
   }
 
-  function conceptDialog(id) { const c = bank.c.get(id); if (!c) return; dialog(`<div class="stack"><div class="row sb" style="flex-wrap:nowrap"><h2><bdi dir="ltr">${esc(c.n)}</bdi></h2><button class="ib" data-a="close" aria-label="סגירה">${ic('x')}</button></div>${lv(E.conceptLevel(st().concepts[id]))}<p>${rich(c.t)}</p>${conceptBody(c)}</div>`); dlg.scrollTop = 0; }
+  function conceptDialog(id) { const c = bank.c.get(id); if (!c) return; dialog(`<div class="stack"><div class="row sb" style="flex-wrap:nowrap"><h2><bdi dir="ltr">${esc(c.n)}</bdi>${heTag(c)}</h2><button class="ib" data-a="close" aria-label="סגירה">${ic('x')}</button></div>${lv(E.conceptLevel(st().concepts[id]))}<p>${rich(c.t)}</p>${conceptBody(c)}</div>`); dlg.scrollTop = 0; }
 
   /* ---------- events ---------- */
   const ACT = {

@@ -34,6 +34,7 @@
     b.pairs.forEach(([x, y]) => { add(x, y); add(y, x); });
     b.qByConcept = new Map();
     b.questions.forEach(q => q.c.forEach(c => { if (!b.qByConcept.has(c)) b.qByConcept.set(c, []); b.qByConcept.get(c).push(q.id); }));
+    b.he = raw.meta.he || {}; b.heRe = glossary(b.he); b.late = new Set(raw.meta.late || []);
     return b;
   }
 
@@ -165,6 +166,50 @@
     return ts.sort((a, b) => (ty[a] || 0) - (ty[b] || 0))[0];
   }
   /* turn a stored step into something to display */
+  /* ---------- Hebrew words beside English terms ---------- */
+  // "Ransomware" becomes "Ransomware (כופרה)", once per question. Before the answer is given, a word that could point to
+  // the right answer is held back; after it, everything is shown.
+  const HSTOP = new Set('של את על עם או לא כל זה מה לפי בין ללא'.split(' '));
+  const skel = w => { const s = w.replace(/^[ובלהמשכ]{1,2}(?=[א-ת]{3})/, '').replace(/(ים|ות|ה|ת)$/, '').replace(/(?!^)[וי]/g, ''); return s.length > 1 ? s.slice(0, 3) : ''; };
+  const roots = t => new Set((String(t).match(/[א-ת]{3,}/g) || []).filter(w => !HSTOP.has(w)).map(skel).filter(Boolean));
+  const hits = (words, text) => { const r = roots(text); return [...roots(words)].some(x => r.has(x)); };
+  function glossary(he) {
+    const names = Object.keys(he || {}).sort((a, b) => b.length - a.length).map(k => k.replace(/[^\w ]/g, '\\$&'));
+    return names.length ? new RegExp('(`[^`]*`)|(^|[^A-Za-z0-9_])(' + names.join('|') + ')(?![A-Za-z0-9_])', 'g') : null;
+  }
+  // terms inside a longer English phrase, a path or brackets are left alone
+  function terms(bank, text) {
+    const out = []; if (!bank.heRe || typeof text !== 'string') return out;
+    for (const m of text.matchAll(bank.heRe)) {
+      if (!m[3]) continue;
+      const at = m.index + m[2].length, end = at + m[3].length, pre = text.slice(0, at), post = text.slice(end);
+      if (/[A-Za-z0-9#+)][ ]$|[-/_.(\\@$<"'][ ]?$/.test(pre) && !/[.] $/.test(pre)) continue;
+      if (/^ ?[A-Za-z0-9(&]|^[-/_:\\>"'][A-Za-z0-9]|^\.[A-Za-z0-9]|^</.test(post)) continue;
+      out.push({ k: m[3], he: bank.he[m[3]], end });
+    }
+    return out;
+  }
+  function gloss(bank, v, reveal) {
+    if (!v || !bank.heRe || (v.kind !== 'q' && !reveal)) return v;
+    const seen = new Set(), opts = v.a.every(a => typeof a === 'string'), all = [v.q, ...(opts ? v.a : [])].join(' ');
+    const fresh = t => { const l = new Set(); return terms(bank, t).filter(x => !seen.has(x.he) && !l.has(x.he) && !all.includes(x.he) && l.add(x.he)); };
+    const put = (t, l) => { let o = t; for (const x of l.slice().reverse()) o = o.slice(0, x.end) + ' (' + x.he + ')' + o.slice(x.end); return o; };
+    const held = new Set(), r = Object.assign({}, v);
+    let l = fresh(v.q);
+    if (!reveal) l = l.filter(x => { // held back when the right answer shares its root and some wrong answer does not
+      const h = bank.late.has(v.id) || (opts && hits(x.he, v.a[0]) && v.a.slice(1).some(a => !hits(x.he, a))); if (h) held.add(x.he); return !h;
+    });
+    r.q = put(v.q, l); l.forEach(x => seen.add(x.he));
+    if (opts) { // the same word is added in every option that has the term, so that no option stands out
+      const o = v.a.map(a => fresh(a).filter(x => !held.has(x.he)));
+      if (reveal || (!bank.late.has(v.id) && o[0].length && o.slice(1).some(x => x.length) && !o.flat().some(x => hits(x.he, v.q)))) {
+        r.a = v.a.map((a, i) => put(a, o[i])); o.flat().forEach(x => seen.add(x.he));
+      }
+    }
+    if (reveal) r.e = put(v.e, fresh(v.e));
+    return r;
+  }
+
   function view(bank, step) {
     if (step.k === 'q') {
       const q = bank.q.get(step.id); if (!q) return null;
@@ -404,5 +449,5 @@
     });
     return s;
   }
-  return { rnd, DAY, shuffle, uid, dayKey, dayStart, makeBank, newState, normalize, review, recordQuestion, recordConcept, toggleFlag, itemLevel, conceptLevel, groupLevel, inMistakes, isDue, TYPES, conceptTypes, genConcept, view, filterQ, filterC, newSession, advance, answer, remaining, newExam, submitExam, totals, overview, subjectStats, weaknesses, mergeInto, mergeRec, parseBackup, backup, stable, toDocs, docKeys, fromDocs, subjOf };
+  return { rnd, DAY, shuffle, uid, dayKey, dayStart, makeBank, newState, normalize, review, recordQuestion, recordConcept, toggleFlag, itemLevel, conceptLevel, groupLevel, inMistakes, isDue, TYPES, conceptTypes, genConcept, view, gloss, filterQ, filterC, newSession, advance, answer, remaining, newExam, submitExam, totals, overview, subjectStats, weaknesses, mergeInto, mergeRec, parseBackup, backup, stable, toDocs, docKeys, fromDocs, subjOf };
 });
