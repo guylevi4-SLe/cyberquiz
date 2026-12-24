@@ -7,6 +7,7 @@
         have: { key: rev } what the device already holds; put: { key: { rev, doc } } what it changed
         docs: { key: { rev, doc } } everything newer than `have`; conflicts: keys changed elsewhere, to merge and send again
    POST /logout { token }
+   POST /forget { token }         deletes the code and everything kept under it
 
    The code is only needed once per device. After that the device uses its own long random token,
    so the limit on wrong codes can be strict without disturbing devices that are already connected. */
@@ -81,6 +82,7 @@ export class Hub {
       if (path === '/login') return await this.login(who, body, now);
       if (path === '/sync') return await this.sync(body, now);
       if (path === '/logout') { this.sql.exec('DELETE FROM tokens WHERE hash = ?', await sha(String(body.token))); return reply(200, { ok: 1 }); }
+      if (path === '/forget') return await this.forget(body);
       return reply(404, { error: 'path' });
     } catch (e) { console.error(e); return reply(500, { error: 'server' }); }
   }
@@ -125,6 +127,13 @@ export class Hub {
       this.addToken(code, hash, now);
       return reply(200, { code, token });
     });
+  }
+
+  async forget(body) {
+    const t = this.one('SELECT code FROM tokens WHERE hash = ?', await sha(String(body.token)));
+    if (!t) return reply(401, { error: 'token' });
+    this.tx(() => ['docs', 'tokens', 'users'].forEach(x => this.sql.exec(`DELETE FROM ${x} WHERE code = ?`, t.code)));
+    return reply(200, { ok: 1 });
   }
 
   async sync(body, now) {
