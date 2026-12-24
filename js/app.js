@@ -74,7 +74,7 @@
   const go = r => { if (location.hash === '#' + r) render(); else location.hash = r; };
   window.addEventListener('hashchange', () => { if (dlg.open) dlg.close(); render(); });
   function render() {
-    const h = decodeURIComponent(location.hash.slice(1)) || 'home', [name, arg] = h.split('-'); route = h;
+    const h = decodeURIComponent(location.hash.slice(1)) || 'home', [name, arg] = h.split('-'); route = h; if (name !== 'quiz') look = null;
     const f = VIEWS[name] || VIEWS.home, focus = name === 'quiz' || name === 'exam';
     document.body.classList.toggle('focus', focus);
     $('nav.main').innerHTML = '<div class="brand"><b>Cyber</b>Quiz</div>' + NAV.map(([id, t, i]) => `<a href="#${id}"${name === id || (id === 'practice' && ['setup', 'quiz', 'exam', 'done', 'result'].includes(name)) ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('');
@@ -208,25 +208,42 @@
     <div class="opts" role="group" aria-labelledby="qt">${order.map((i, n) => `<button class="opt${i === -1 ? ' dk' : ''}${i === -1 && done && step.ans === -1 ? ' no1' : cls(i)}" data-a="ans" data-v="${i}" ${done ? 'disabled' : ''}${o.exam ? ` aria-pressed="${step.ans === i}"` : ''}><span class="no">${done && i === 0 ? ic('ok') : done && step.ans === i ? ic('x') : n + 1}</span><span class="tx">${i === -1 ? 'לא יודע' : optText(v, i, done)}${done && i === 0 ? '<span class="sr"> (התשובה הנכונה)</span>' : ''}</span></button>`).join('')}</div></div>`;
   }
   const linked = v => v.kind === 'q' && v.concepts.length ? `<div class="chips">${v.concepts.map(c => `<button class="btn q sm" data-a="con" data-v="${esc(c)}"><bdi dir="ltr">${esc(bank.c.get(c).n)}</bdi></button>`).join('')}</div>` : '';
-  function feedback(step, v) {
+  function feedback(step, v, open) {
     const ok = step.ans === 0, i = step.ans;
     let why = `<p>${rich(v.e)}</p>`;
     if (!ok && i > 0 && v.defs) why += `<p class="sm">${rich('בחרת ' + v.a[i] + ': ' + v.defs[i])}</p>`;
-    if (ok) return `<div class="fb g" role="status"><div class="t">${ic('ok')}נכון</div><details class="acc"><summary>הצגת הסבר</summary><div class="stack">${why}${linked(v)}</div></details></div>`;
+    if (ok) return `<div class="fb g" role="status"><div class="t">${ic('ok')}נכון</div><details class="acc"${open ? ' open' : ''}><summary>הצגת הסבר</summary><div class="stack">${why}${linked(v)}</div></details></div>`;
     return `<div class="fb b" role="status"><div class="t">${ic('x')}${i === -1 ? 'לא נורא, זו הדרך ללמוד' : 'לא נכון'}</div><p><b>התשובה הנכונה:</b> ${Array.isArray(v.a[0]) ? 'מסומנת למעלה.' : HEB.test(v.a[0]) ? rich(v.a[0]) : `<bdi dir="ltr">${esc(v.a[0].replace(/`/g, ''))}</bdi>`}</p>${why}${linked(v)}</div>`;
   }
 
   /* ---------- practice ---------- */
   function current() { const s = st().active; if (!s) return null; const step = s.seq[s.pos]; const v = step && E.view(bank, step); return { s, step, v }; }
+  // Looking back at answered questions. View only: it is never saved and never touches the session's position.
+  let look = null; // { s: session, i: index in s.seq }
+  const lookBack = s => { let i = (look ? look.i : s.pos) - 1; while (i >= 0 && !E.view(bank, s.seq[i])) i--; return i; };
+  function turn(d) {
+    const s = st().active; if (!s || s.kind !== 'practice') return;
+    clearTimeout(auto); let i = lookBack(s);
+    if (d > 0) { i = look ? look.i + 1 : s.pos; while (i < s.pos && !E.view(bank, s.seq[i])) i++; }
+    if (i < 0) return;
+    look = i < s.pos ? { s, i } : null; render(); window.scrollTo(0, 0); const q = $('#qt'); q && q.focus({ preventScroll: true });
+  }
+  function lookView(s) {
+    const step = s.seq[look.i], v = E.view(bank, step);
+    return `<div class="wrap nar"><h1 class="sr">צפייה בשאלה קודמת</h1><div class="qtop"><button class="ib" data-a="leave" aria-label="יציאה מהתרגול" title="יציאה. התרגול נשמר">${ic('x')}</button><div class="pg row sb sm mut num"><span>צפייה בשאלה ${look.i + 1}</span><button class="btn q sm" data-a="now">חזרה לשאלה ${s.pos + 1}</button></div></div>
+    ${question(step, v, { reveal: true })}${feedback(step, v, true)}<div class="next"><button class="btn" data-a="back" ${lookBack(s) < 0 ? 'disabled' : ''}>הקודמת</button><button class="btn p" data-a="fwd" id="nx">הבאה</button></div></div>`;
+  }
   function quizView() {
     const c = current();
     if (!c || c.s.kind !== 'practice') { after = () => go('practice'); return ''; }
     if (c.s.done) { after = () => go('done'); return ''; }
+    if (look && (look.s !== c.s || look.i >= c.s.pos)) look = null;
+    if (look) return lookView(c.s);
     if (!c.v) { after = () => next(); return ''; } // the item left the bank in an update
     const { s, step, v } = c, answered = s.seq.filter(x => x.ans != null).length, left = E.remaining(s), tot = s.seq.length + left, done = step.ans != null;
     const right = s.seq.filter(x => x.ans === 0).length;
     return `<div class="wrap nar"><h1 class="sr">${MODES[s.opt.mode][0]}</h1><div class="qtop"><button class="ib" data-a="leave" aria-label="יציאה מהתרגול" title="יציאה. התרגול נשמר">${ic('x')}</button><div class="pg stack" style="gap:6px"><div class="row sb sm mut num"><span>שאלה ${s.pos + 1} מתוך ${tot}</span><span>${right} נכונות${s.rep.length ? `, ${s.rep.length} יחזרו` : ''}</span></div><div class="track"><i style="width:${pct(answered, tot)}%"></i></div></div></div>
-    ${question(step, v, { reveal: done })}${done ? feedback(step, v) : ''}${done ? `<div class="next"><button class="btn p" data-a="next" id="nx">${left ? 'לשאלה הבאה' : 'לסיכום'}</button></div>` : ''}</div>`;
+    ${question(step, v, { reveal: done })}${done ? feedback(step, v) : ''}${done || lookBack(s) >= 0 ? `<div class="next">${lookBack(s) >= 0 ? '<button class="btn" data-a="back">הקודמת</button>' : ''}${done ? `<button class="btn p" data-a="next" id="nx">${left ? 'לשאלה הבאה' : 'לסיכום'}</button>` : ''}</div>` : ''}</div>`;
   }
   let auto = 0;
   function choose(i) {
@@ -235,10 +252,10 @@
       if (!route.startsWith('exam')) return;
       c.step.ans = c.step.ans === i ? null : i; Store.save(); render(); const b = $(`.opt[data-v="${i}"]`); b && b.focus({ preventScroll: true }); return;
     }
-    if (c.step.ans != null) return;
+    if (look || c.step.ans != null) return;
     const ok = E.answer(st(), bank, c.s, i, Date.now()); Store.save(Store.touched(c.step.k, c.step.id)); render();
     const nx = $('#nx'); if (nx) nx.focus({ preventScroll: true });
-    if (ok && st().settings.auto) { clearTimeout(auto); const p = c.s.pos; auto = setTimeout(() => { const d = current(); if (d && d.s === c.s && d.s.pos === p && route === 'quiz') next(); }, 700); }
+    if (ok && st().settings.auto) { clearTimeout(auto); const p = c.s.pos; auto = setTimeout(() => { const d = current(); if (d && d.s === c.s && d.s.pos === p && !look && route === 'quiz') next(); }, 700); }
     else { const f = $('.fb'), r = f.getBoundingClientRect(), room = innerHeight - 90; if (r.bottom > room) window.scrollBy({ top: Math.min(r.bottom - room, r.top - 80), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   }
   function next() {
@@ -434,7 +451,7 @@
     set(b) { const k = b.dataset.k; let v = b.dataset.v; if (['n', 'diff'].includes(k)) v = +v; if (Array.isArray(form[k])) form[k] = form[k].includes(v) ? form[k].filter(x => x !== v) : form[k].concat([v]); else form[k] = v; const y = scrollY; main.innerHTML = setup(form.mode, true); window.scrollTo(0, y); const n = [...main.querySelectorAll('[data-a=set]')].find(x => x.dataset.k === k && x.dataset.v === b.dataset.v); n && n.focus({ preventScroll: true }); },
     start() { const f = form, s = st().settings; s.last = Object.assign({}, s.last, { [f.mode]: { n: f.n, diff: f.diff, code: f.code, subjects: f.subjects, subs: f.subs, time: f.time, minutes: f.minutes } }); begin(toOpt(f)); },
     rec(b) { if (dlg.open) dlg.close(); recommend(b.dataset.v); }, pend() { dlg.close(); const p = pending; pending = null; p && p(); }, close() { dlg.close(); },
-    ans(b) { choose(+b.dataset.v); }, next, leave() { go('home'); toast('נשמר. אפשר להמשיך מדף הבית.'); }, again() { begin(Object.assign({}, st().active.opt)); },
+    ans(b) { choose(+b.dataset.v); }, next, back() { turn(-1); }, fwd() { turn(1); }, now() { look = null; render(); window.scrollTo(0, 0); }, leave() { look = null; go('home'); toast('נשמר. אפשר להמשיך מדף הבית.'); }, again() { begin(Object.assign({}, st().active.opt)); },
     flag(b) { const on = E.toggleFlag(st(), b.dataset.k, b.dataset.v, Date.now()); Store.save([b.dataset.k + '-' + E.subjOf(b.dataset.v)]); b.setAttribute('aria-pressed', on); toast(on ? 'סומן לחזרה.' : 'הסימון הוסר.'); },
     mv(b) { const s = st().active; s.pos = Math.max(0, Math.min(s.seq.length - 1, s.pos + +b.dataset.v)); Store.save(); render(); window.scrollTo(0, 0); const q = $('#qt'); q && q.focus({ preventScroll: true }); }, jump(b) { st().active.pos = +b.dataset.v; dlg.close(); Store.save(); render(); window.scrollTo(0, 0); }, grid: gridDialog, submit: submitDialog, finish() { finish(false); },
     con(b) { conceptDialog(b.dataset.v); }, dmore() { df.lim += 60; redrawDict(); }, dclear() { Object.assign(df, { q: '', s: '', d: '', l: '', sub: '', lim: 40 }); render(); },
