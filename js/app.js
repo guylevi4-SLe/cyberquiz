@@ -72,7 +72,7 @@
   const NAV = [['home', 'בית', 'home'], ['practice', 'תרגול', 'play'], ['dict', 'מילון', 'book'], ['progress', 'התקדמות', 'chart'], ['prefs', 'הגדרות', 'gear']];
   let route = '', shown = '';
   const go = r => { if (location.hash === '#' + r) render(); else location.hash = r; };
-  window.addEventListener('hashchange', () => { if (dlg.open) dlg.close(); render(); });
+  window.addEventListener('hashchange', () => { if (!bank) return; /* still loading: start() renders the current address */ if (dlg.open) dlg.close(); render(); });
   function render() {
     const h = decodeURIComponent(location.hash.slice(1)) || 'home', [name, arg] = h.split('-'); route = h; if (name !== 'quiz') look = null;
     const f = VIEWS[name] || VIEWS.home, focus = name === 'quiz' || name === 'exam';
