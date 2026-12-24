@@ -26,12 +26,26 @@
       if (again) { while (a < b && /[\s,;:]/.test(seg[a])) a++; while (b > a && /[\s,;:?!.]/.test(seg[b - 1])) b--; }
     }
     const s = seg.slice(a, b);
-    return /[A-Za-z=<>*&#\[\]{}|$~^\\+_]/.test(s) ? esc(seg.slice(0, a)) + `<bdi dir="ltr">${esc(s)}</bdi>` + esc(seg.slice(b)) : esc(seg);
+    return /[^\s"'()\u05be-]/.test(s) ? esc(seg.slice(0, a)) + `<bdi dir="ltr">${esc(s)}</bdi>` + esc(seg.slice(b)) : esc(seg);
   }
-  function splitRun(seg) { // sentence breaks outside brackets separate two runs
-    const out = []; let d = 0, from = 0;
-    for (let i = 0; i < seg.length; i++) { const c = seg[i]; if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d = Math.max(0, d - 1); else if (!d && /[.?!:;]/.test(c) && /\s/.test(seg[i + 1] || '')) { out.push(seg.slice(from, i + 1)); from = i + 1; } }
-    out.push(seg.slice(from)); return out;
+  // Every item between two commas (or other sentence marks) is a run of its own, so in "FTP בפורט 22, SFTP בפורט 21" the comma and the
+  // order follow the Hebrew. Inside brackets nothing is split, "f(2, 3)" and "[1, 2]" stay whole, except a list of names: "(TCP, UDP)".
+  // Code with a bare comma, semicolon or colon in it is written in the bank between backticks.
+  const NAMES = /^[A-Z][^()[\]{},;=]*(?:, [A-Z][^()[\]{},;=]*)+$/;
+  function splitRun(seg) {
+    const out = [], open = [], pair = new Map(); let from = 0;
+    for (let i = 0; i < seg.length; i++) { // brackets that close in the Hebrew part do not count
+      if (OPEN[seg[i]]) open.push(i); else if (')]}'.includes(seg[i])) { const k = open.map(j => OPEN[seg[j]]).lastIndexOf(seg[i]); if (k >= 0) { pair.set(open[k], i); open.length = k; } }
+    }
+    const cut = i => { if (i > from) out.push(seg.slice(from, i)); from = i; };
+    for (let i = 0; i < seg.length; i++) {
+      if (pair.has(i)) {
+        const end = pair.get(i);
+        if (seg[i] === '(' && (!i || /\s/.test(seg[i - 1])) && NAMES.test(seg.slice(i + 1, end))) { cut(i); cut(i + 1); out.push(...splitRun(seg.slice(i + 1, end))); from = end; cut(end + 1); }
+        i = end;
+      } else if (/[.,?!:;]/.test(seg[i]) && /\s/.test(seg[i + 1] || '')) cut(i + 1);
+    }
+    cut(seg.length); return out;
   }
   function rich(s) {
     return String(s).split(/(`[^`]+`)/).map(p => p.length > 2 && p[0] === '`' && p.endsWith('`') ? `<code dir="ltr">${esc(p.slice(1, -1))}</code>`
@@ -334,7 +348,7 @@
   }
   function conceptBody(c) {
     const r = st().concepts[c.id] || { n: 0, c: 0, qn: 0, qc: 0 }, qs = (bank.qByConcept.get(c.id) || []).length, like = bank.pairOf.get(c.id) || [];
-    return `<p><b>בפועל:</b> ${rich(c.u)}</p>${c.al && c.al.length ? `<p class="mut sm">מופיע גם בשם: <bdi dir="ltr">${esc(c.al.join(', '))}</bdi></p>` : ''}
+    return `<p><b>בפועל:</b> ${rich(c.u)}</p>${c.al && c.al.length ? `<p class="mut sm">מופיע גם בשם: ${c.al.map(x => `<bdi dir="ltr">${esc(x)}</bdi>`).join(', ')}</p>` : ''}
     <p class="mut sm">${c.s.map(s => rich(bank.subjectName[s])).join(', ')}, ${rich(bank.subName(c.s[0], c.sub))}. רמה: ${DIFF[c.d]}.${c.p ? ' מומלץ לחיזוק.' : ''}</p>
     <p class="mut sm">${r.n || r.qn ? `תרגול ישיר: ${+r.c} מתוך ${+r.n} נכונות. בשאלות רגילות שקשורות למושג: ${+r.qc} מתוך ${+r.qn}.${r.due ? ` חזרה הבאה: ${r.due <= Date.now() ? 'עכשיו' : new Date(r.due).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}.` : ''}` : 'עוד לא תורגל.'}</p>
     ${like.length ? `<div class="stack" style="gap:4px"><p class="sm"><b>להשוות עם מושגים דומים</b></p>${like.map(x => bank.c.get(x)).map(x => `<p class="sm"><button class="btn q sm" data-a="con" data-v="${esc(x.id)}"><bdi dir="ltr">${esc(x.n)}</bdi></button> ${rich(x.t)}</p>`).join('')}</div>` : ''}
