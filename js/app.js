@@ -72,7 +72,7 @@
   const NAV = [['home', 'בית', 'home'], ['practice', 'תרגול', 'play'], ['dict', 'מילון', 'book'], ['progress', 'התקדמות', 'chart'], ['prefs', 'הגדרות', 'gear']];
   let route = '', shown = '';
   const go = r => { if (location.hash === '#' + r) render(); else location.hash = r; };
-  window.addEventListener('hashchange', () => { if (!bank) return; /* still loading: start() renders the current address */ if (dlg.open) dlg.close(); render(); });
+  window.addEventListener('hashchange', () => { if (!bank) return; /* still loading: start() renders the current address */ if (dlg.open) dlg.close(); render(); checkUpdate(); });
   function render() {
     const h = decodeURIComponent(location.hash.slice(1)) || 'home', [name, arg] = h.split('-'); route = h; if (name !== 'quiz') look = null;
     const f = VIEWS[name] || VIEWS.home, focus = name === 'quiz' || name === 'exam';
@@ -480,10 +480,38 @@
   document.addEventListener('pointerover', tipOn); document.addEventListener('pointerdown', tipOn);
   let rw = innerWidth; window.addEventListener('resize', () => { if (route === 'progress' && Math.abs(innerWidth - rw) > 20) { rw = innerWidth; render(); } });
 
+  /* ---------- new versions ---------- */
+  // The published site carries its version in the page. When the site is opened, returned to or moved around in, and a newer
+  // version is out, the page reloads itself, but only on a screen where nothing is in progress. Otherwise it waits for one.
+  const VER = ($('meta[name="cq-version"]') || { content: '' }).content, RELOAD = 'cyberquiz.reload';
+  let newest = VER, checked = 0;
+  const idle = () => !dlg.open && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') &&
+    (['home', 'practice', 'progress', 'prefs', 'done', 'result'].includes(route.split('-')[0]) || (route === 'dict' && !df.q && !df.open));
+  function update() {
+    if (newest === VER || !idle()) return;
+    try { // at most one reload a minute for the same version, in case the server still sends the old page
+      const [v, at] = (sessionStorage.getItem(RELOAD) || '').split(' ');
+      if (v === newest && Date.now() - at < 60e3) return;
+      sessionStorage.setItem(RELOAD, newest + ' ' + Date.now());
+    } catch (e) { return; }
+    location.reload();
+  }
+  async function checkUpdate(now) {
+    if (!VER || !bank) return;
+    if (newest === VER && (now || Date.now() - checked > 60e3)) {
+      checked = Date.now();
+      try { const r = await fetch('version.json?t=' + checked, { cache: 'no-store' }); if (r.ok) newest = (await r.json()).v || VER; } catch (e) { return; } // offline
+    }
+    update();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(true); });
+  window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(true); });
+  window.addEventListener('online', () => checkUpdate(true));
+
   /* ---------- start ---------- */
   async function loadBank() {
     if (window.CQ_DATA) return window.CQ_DATA; // single-file edition
-    const j = async p => { const r = await fetch('data/' + p); if (!r.ok) throw new Error(p); return r.json(); };
+    const j = async p => { const r = await fetch('data/' + p + (VER ? '?v=' + VER : '')); if (!r.ok) throw new Error(p); return r.json(); };
     const meta = await j('meta.json'), ids = meta.subjects.map(s => s[0]);
     const [q, c] = await Promise.all(['q-', 'c-'].map(k => Promise.all(ids.map(s => j(k + s + '.json')))));
     return { meta, questions: q.flat(), concepts: c.flat() };
@@ -496,7 +524,7 @@
       applyTheme(); // progress arrived from another device: refresh quiet screens only
       if (['home', 'progress', 'practice'].includes(route.split('-')[0]) && !dlg.open) { const y = scrollY; render(); window.scrollTo(0, y); }
     };
-    Store.init(bank); applyTheme(); render();
+    Store.init(bank); applyTheme(); render(); checkUpdate(true);
     if (!window.claude && !window.CQ_DATA && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
     if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; }, () => { });
   }
