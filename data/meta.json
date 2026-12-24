@@ -1,0 +1,821 @@
+{
+ "subjects": [
+  [
+   "py",
+   "Python"
+  ],
+  [
+   "cs",
+   "C#"
+  ],
+  [
+   "c",
+   "C"
+  ],
+  [
+   "lx",
+   "Linux"
+  ],
+  [
+   "win",
+   "Windows"
+  ],
+  [
+   "net",
+   "Networking"
+  ],
+  [
+   "cy",
+   "Cyber Security"
+  ],
+  [
+   "web",
+   "Web"
+  ]
+ ],
+ "subs": {
+  "py": {
+   "types": "טיפוסים ומשתנים",
+   "seq": "רשימות, מחרוזות ואינדקסים",
+   "dict": "מילונים וקבוצות",
+   "func": "פונקציות וטווחי הכרה",
+   "fp": "Lambda, Map וביטויים משולבים",
+   "iter": "Generators ו־Iterators",
+   "oop": "מחלקות ואובייקטים",
+   "exc": "חריגות ו־Context Managers",
+   "mem": "זיכרון והעתקה",
+   "conc": "מקביליות",
+   "mod": "מודולים וסביבה"
+  },
+  "cs": {
+   "clr": "CLR, הידור ו־GC",
+   "types": "טיפוסים והעברת פרמטרים",
+   "oop": "OOP, ירושה ופולימורפיזם",
+   "members": "חברי מחלקה והרשאות גישה",
+   "coll": "Collections ו־LINQ",
+   "del": "Delegates ו־Generics",
+   "exc": "חריגות ושחרור משאבים",
+   "str": "מחרוזות",
+   "async": "Threads ו־Async"
+  },
+  "c": {
+   "ptr": "מצביעים",
+   "str": "מערכים, מחרוזות וזיכרון גולמי",
+   "mem": "Stack, Heap והקצאה",
+   "bugs": "שגיאות זיכרון ו־Undefined Behavior",
+   "types": "טיפוסים, Struct ו־Union",
+   "func": "פונקציות, Scope ו־Lifetime",
+   "build": "Preprocessor, הידור וקישור",
+   "bits": "פעולות על סיביות",
+   "io": "קלט, פלט וארגומנטים"
+  },
+  "lx": {
+   "kern": "ליבה וזיכרון",
+   "shell": "Shell, Bash והפניות",
+   "users": "משתמשים וקבוצות",
+   "perm": "הרשאות",
+   "fs": "מערכת קבצים",
+   "files": "קבצים ותיקיות מערכת",
+   "proc": "תהליכים ואותות",
+   "svc": "שירותים, תזמון וחבילות",
+   "tools": "כלי שורת פקודה",
+   "sec": "אבטחה ובידוד"
+  },
+  "win": {
+   "kern": "ליבה, מצבי הרצה ו־API",
+   "boot": "תהליך האתחול",
+   "sysproc": "תהליכי מערכת מרכזיים",
+   "svc": "שירותים, DLL ו־Drivers",
+   "proc": "תהליכים וזיכרון",
+   "reg": "Registry",
+   "fs": "מערכות קבצים",
+   "perm": "הרשאות וזהויות",
+   "auth": "הזדהות ו־Active Directory",
+   "tools": "כלים ויומנים"
+  },
+  "net": {
+   "model": "מודלים ו־Encapsulation",
+   "addr": "כתובות ו־Subnetting",
+   "names": "DNS, DHCP ו־ARP",
+   "transport": "TCP, UDP ופורטים",
+   "proto": "פרוטוקולים וכלי אבחון",
+   "devices": "Switching ו־Routing",
+   "edge": "Proxy, NAT, איזון עומסים ו־VPN",
+   "perf": "ביצועים, MTU ו־Caching"
+  },
+  "cy": {
+   "princ": "עקרונות אבטחה",
+   "auth": "אימות והרשאות",
+   "vuln": "חולשות וסיכונים",
+   "malware": "נוזקות ו־C2",
+   "attack": "סוגי תקיפות",
+   "pwd": "תקיפות סיסמה",
+   "hash": "Hashing ואחסון סיסמאות",
+   "crypto": "הצפנה, קידוד ותעודות",
+   "defense": "מערכות הגנה",
+   "ops": "מהלך תקיפה ותגובה"
+  },
+  "web": {
+   "http": "HTTP ו־HTTPS",
+   "methods": "מתודות HTTP",
+   "url": "כתובות וקידוד",
+   "front": "HTML, CSS ו־JavaScript",
+   "api": "APIs והעברת נתונים",
+   "state": "Cookies, Sessions ואסימונים",
+   "browser": "מדיניות אבטחה בדפדפן",
+   "infra": "שרתים, מטמון ותשתית",
+   "attack": "חולשות Web",
+   "defense": "הגנות Web"
+  }
+ },
+ "pairs": [
+  [
+   "py.list",
+   "py.tuple"
+  ],
+  [
+   "py.sort",
+   "py.sorted"
+  ],
+  [
+   "py.shallow",
+   "py.deep"
+  ],
+  [
+   "py.identity",
+   "py.equality"
+  ],
+  [
+   "py.concat",
+   "py.repeat"
+  ],
+  [
+   "py.map",
+   "py.filter"
+  ],
+  [
+   "py.map",
+   "py.listcomp"
+  ],
+  [
+   "py.keys",
+   "py.values"
+  ],
+  [
+   "py.values",
+   "py.items"
+  ],
+  [
+   "py.iterable",
+   "py.iterator"
+  ],
+  [
+   "py.listcomp",
+   "py.generator"
+  ],
+  [
+   "py.static",
+   "py.clsmethod"
+  ],
+  [
+   "py.args",
+   "py.kwargs"
+  ],
+  [
+   "py.threading",
+   "py.multiproc"
+  ],
+  [
+   "py.global",
+   "py.nonlocal"
+  ],
+  [
+   "py.gc",
+   "py.refcount"
+  ],
+  [
+   "py.pickle",
+   "py.json"
+  ],
+  [
+   "py.module",
+   "py.package"
+  ],
+  [
+   "py.index",
+   "py.slice"
+  ],
+  [
+   "py.mutable",
+   "py.immutable"
+  ],
+  [
+   "py.dyn",
+   "py.strong"
+  ],
+  [
+   "cs.valtype",
+   "cs.reftype"
+  ],
+  [
+   "cs.stack",
+   "cs.heap"
+  ],
+  [
+   "cs.boxing",
+   "cs.unboxing"
+  ],
+  [
+   "cs.const",
+   "cs.readonly"
+  ],
+  [
+   "cs.interface",
+   "cs.abstract"
+  ],
+  [
+   "cs.override",
+   "cs.new"
+  ],
+  [
+   "cs.overloading",
+   "cs.overriding"
+  ],
+  [
+   "cs.struct",
+   "cs.class"
+  ],
+  [
+   "cs.ref",
+   "cs.out"
+  ],
+  [
+   "cs.queue",
+   "cs.stackc"
+  ],
+  [
+   "cs.array",
+   "cs.list"
+  ],
+  [
+   "cs.string",
+   "cs.sb"
+  ],
+  [
+   "cs.task",
+   "cs.thread"
+  ],
+  [
+   "cs.ienumerable",
+   "cs.ienumerator"
+  ],
+  [
+   "cs.delegate",
+   "cs.event"
+  ],
+  [
+   "cs.managed",
+   "cs.unmanaged"
+  ],
+  [
+   "cs.cil",
+   "cs.jit"
+  ],
+  [
+   "cs.private",
+   "cs.protected"
+  ],
+  [
+   "cs.dtor",
+   "cs.idisposable"
+  ],
+  [
+   "cs.ns",
+   "cs.asm"
+  ],
+  [
+   "c.stack",
+   "c.heap"
+  ],
+  [
+   "c.malloc",
+   "c.calloc"
+  ],
+  [
+   "c.memcpy",
+   "c.memmove"
+  ],
+  [
+   "c.struct",
+   "c.union"
+  ],
+  [
+   "c.dangling",
+   "c.wild"
+  ],
+  [
+   "c.dblfree",
+   "c.uaf"
+  ],
+  [
+   "c.compile",
+   "c.link"
+  ],
+  [
+   "c.scope",
+   "c.lifetime"
+  ],
+  [
+   "c.static",
+   "c.extern"
+  ],
+  [
+   "c.byval",
+   "c.passptr"
+  ],
+  [
+   "c.strlen",
+   "c.sizeof"
+  ],
+  [
+   "c.signed",
+   "c.unsigned"
+  ],
+  [
+   "c.band",
+   "c.bor"
+  ],
+  [
+   "c.argc",
+   "c.argv"
+  ],
+  [
+   "c.align",
+   "c.padding"
+  ],
+  [
+   "c.leak",
+   "c.bof"
+  ],
+  [
+   "c.const",
+   "c.volatile"
+  ],
+  [
+   "c.strcpy",
+   "c.memcpy"
+  ],
+  [
+   "lx.hardlink",
+   "lx.symlink"
+  ],
+  [
+   "lx.sudo",
+   "lx.su"
+  ],
+  [
+   "lx.zombie",
+   "lx.orphan"
+  ],
+  [
+   "lx.sigterm",
+   "lx.sigkill"
+  ],
+  [
+   "lx.fork",
+   "lx.execv"
+  ],
+  [
+   "lx.passwd",
+   "lx.shadow"
+  ],
+  [
+   "lx.suid",
+   "lx.sgid"
+  ],
+  [
+   "lx.chmod",
+   "lx.chown"
+  ],
+  [
+   "lx.pipe",
+   "lx.redir"
+  ],
+  [
+   "lx.process",
+   "lx.thread"
+  ],
+  [
+   "lx.shell",
+   "lx.terminal"
+  ],
+  [
+   "lx.ps",
+   "lx.top"
+  ],
+  [
+   "lx.lsof",
+   "lx.strace"
+  ],
+  [
+   "lx.selinux",
+   "lx.apparmor"
+  ],
+  [
+   "lx.grep",
+   "lx.find"
+  ],
+  [
+   "lx.awk",
+   "lx.sed"
+  ],
+  [
+   "lx.cron",
+   "lx.crontab"
+  ],
+  [
+   "lx.pid",
+   "lx.ppid"
+  ],
+  [
+   "win.run",
+   "win.runonce"
+  ],
+  [
+   "win.bios",
+   "win.uefi"
+  ],
+  [
+   "win.bootmgr",
+   "win.winload"
+  ],
+  [
+   "win.bcd",
+   "win.bootini"
+  ],
+  [
+   "win.services",
+   "win.svchost"
+  ],
+  [
+   "win.winlogon",
+   "win.lsass"
+  ],
+  [
+   "win.smss",
+   "win.wininit"
+  ],
+  [
+   "win.csrss",
+   "win.dwm"
+  ],
+  [
+   "win.dll",
+   "win.exe"
+  ],
+  [
+   "win.service",
+   "win.svcdll"
+  ],
+  [
+   "win.umode",
+   "win.kmode"
+  ],
+  [
+   "win.regkey",
+   "win.regval"
+  ],
+  [
+   "win.registry",
+   "win.hive"
+  ],
+  [
+   "win.hklm",
+   "win.hkcu"
+  ],
+  [
+   "win.hkcu",
+   "win.hku"
+  ],
+  [
+   "win.dacl",
+   "win.sacl"
+  ],
+  [
+   "win.ntfs",
+   "win.fat32"
+  ],
+  [
+   "win.ntlm",
+   "win.kerberos"
+  ],
+  [
+   "win.sam",
+   "win.ad"
+  ],
+  [
+   "win.sid",
+   "win.token"
+  ],
+  [
+   "win.admin",
+   "win.system"
+  ],
+  [
+   "win.powershell",
+   "win.cmd"
+  ],
+  [
+   "win.evtlog",
+   "win.evtview"
+  ],
+  [
+   "win.process",
+   "win.thread"
+  ],
+  [
+   "net.fproxy",
+   "net.rproxy"
+  ],
+  [
+   "net.rproxy",
+   "net.lb"
+  ],
+  [
+   "net.caching",
+   "net.lb"
+  ],
+  [
+   "net.tcp",
+   "net.udp"
+  ],
+  [
+   "net.router",
+   "net.switch"
+  ],
+  [
+   "net.switch",
+   "net.hub"
+  ],
+  [
+   "net.ftp",
+   "net.sftp"
+  ],
+  [
+   "net.pop3",
+   "net.imap"
+  ],
+  [
+   "net.osi",
+   "net.tcpip"
+  ],
+  [
+   "net.packet",
+   "net.frame"
+  ],
+  [
+   "net.arp",
+   "net.dns"
+  ],
+  [
+   "net.flowctl",
+   "net.congctl"
+  ],
+  [
+   "net.bandwidth",
+   "net.throughput"
+  ],
+  [
+   "net.latency",
+   "net.jitter"
+  ],
+  [
+   "net.bgp",
+   "net.ospf"
+  ],
+  [
+   "net.fin",
+   "net.rst"
+  ],
+  [
+   "net.nat",
+   "net.portfwd"
+  ],
+  [
+   "net.reca",
+   "net.cname"
+  ],
+  [
+   "net.routetbl",
+   "net.mactbl"
+  ],
+  [
+   "net.unicast",
+   "net.multicast"
+  ],
+  [
+   "net.netaddr",
+   "net.bcaddr"
+  ],
+  [
+   "net.ipv4",
+   "net.ipv6"
+  ],
+  [
+   "net.vpn",
+   "net.tunnel"
+  ],
+  [
+   "cy.hashing",
+   "cy.encryption"
+  ],
+  [
+   "cy.encryption",
+   "cy.encoding"
+  ],
+  [
+   "cy.hashing",
+   "cy.encoding"
+  ],
+  [
+   "cy.sym",
+   "cy.asym"
+  ],
+  [
+   "cy.salt",
+   "cy.pepper"
+  ],
+  [
+   "cy.authn",
+   "cy.authz"
+  ],
+  [
+   "cy.ids",
+   "cy.ips"
+  ],
+  [
+   "cy.virus",
+   "cy.worm"
+  ],
+  [
+   "cy.trojan",
+   "cy.worm"
+  ],
+  [
+   "cy.dos",
+   "cy.ddos"
+  ],
+  [
+   "cy.phishing",
+   "cy.spear"
+  ],
+  [
+   "cy.stuffing",
+   "cy.spraying"
+  ],
+  [
+   "cy.brute",
+   "cy.dictatk"
+  ],
+  [
+   "cy.sign",
+   "cy.hmac"
+  ],
+  [
+   "cy.cve",
+   "cy.cvss"
+  ],
+  [
+   "cy.exploit",
+   "cy.payload"
+  ],
+  [
+   "cy.vuln",
+   "cy.risk"
+  ],
+  [
+   "cy.c2",
+   "cy.botnet"
+  ],
+  [
+   "cy.c2",
+   "cy.backdoor"
+  ],
+  [
+   "cy.siem",
+   "cy.edr"
+  ],
+  [
+   "cy.red",
+   "cy.blue"
+  ],
+  [
+   "cy.pubkey",
+   "cy.privkey"
+  ],
+  [
+   "cy.persist",
+   "cy.lateral"
+  ],
+  [
+   "cy.md5",
+   "cy.sha256"
+  ],
+  [
+   "cy.aes",
+   "cy.rsa"
+  ],
+  [
+   "cy.tls",
+   "cy.ssl"
+  ],
+  [
+   "web.http",
+   "web.https"
+  ],
+  [
+   "web.get",
+   "web.post"
+  ],
+  [
+   "web.put",
+   "web.patch"
+  ],
+  [
+   "web.cookie",
+   "web.session"
+  ],
+  [
+   "web.localst",
+   "web.sessst"
+  ],
+  [
+   "web.sxss",
+   "web.rxss"
+  ],
+  [
+   "web.sxss",
+   "web.csrf"
+  ],
+  [
+   "web.csrf",
+   "web.ssrf"
+  ],
+  [
+   "web.lfi",
+   "web.rfi"
+  ],
+  [
+   "web.hijack",
+   "web.fixation"
+  ],
+  [
+   "web.inval",
+   "web.outenc"
+  ],
+  [
+   "web.sop",
+   "web.cors"
+  ],
+  [
+   "web.httponly",
+   "web.secure"
+  ],
+  [
+   "web.bcache",
+   "web.cdn"
+  ],
+  [
+   "web.websrv",
+   "web.appsrv"
+  ],
+  [
+   "web.frontend",
+   "web.backend"
+  ],
+  [
+   "web.qparam",
+   "web.pparam"
+  ],
+  [
+   "web.basic",
+   "web.bearer"
+  ],
+  [
+   "web.json",
+   "web.xml"
+  ],
+  [
+   "web.apache",
+   "web.nginx"
+  ],
+  [
+   "web.url",
+   "web.uri"
+  ],
+  [
+   "web.html",
+   "web.dom"
+  ]
+ ]
+}
