@@ -1024,6 +1024,7 @@
   "Integrity": "שלמות המידע",
   "Availability": "זמינות",
   "Authentication": "אימות זהות",
+  "Authentication Factor": "גורם אימות",
   "Authorization": "מתן הרשאות",
   "Accounting": "תיעוד פעולות",
   "Least Privilege": "הרשאות מינימליות",
