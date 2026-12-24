@@ -419,12 +419,22 @@
 
   /* ---------- preferences ---------- */
   const CLOUD = { none: 'ההתקדמות נשמרת בדפדפן הזה בלבד. כדי לעבור למכשיר אחר משתמשים בגיבוי.', wait: 'ההתקדמות נשמרת במכשיר. מתחבר לסנכרון…', ok: 'ההתקדמות נשמרת במכשיר ומסונכרנת לחשבון שלך, כך שתמצא אותה גם במכשירים אחרים.', late: 'ההתקדמות נשמרת במכשיר. הסנכרון לחשבון מתעכב וינסה שוב.', off: 'ההתקדמות נשמרת במכשיר. הסנכרון לחשבון אינו זמין כרגע.' };
-  const cloudText = () => !Store.local ? (Store.cloud === 'ok' ? 'הדפדפן חוסם שמירה במכשיר, אבל ההתקדמות נשמרת בחשבון שלך.' : 'הדפדפן חוסם שמירה במכשיר. כדי לא לאבד התקדמות, שמור גיבוי לפני סגירת הדף.') : CLOUD[Store.cloud];
+  const LINKED = { wait: 'מתחבר…', ok: 'ההתקדמות מעודכנת בכל המכשירים שמחוברים לקוד הזה.', late: 'אין חיבור כרגע. ההתקדמות נשמרת כאן, ותעבור למכשירים האחרים כשהחיבור יחזור.' };
+  const linkBox = () => !Store.canLink ? '' : `<section class="stack" id="lk"><h2>אותה התקדמות בטלפון ובמחשב</h2>${Store.code ? `
+    <p>הקוד שלך: <b class="num" dir="ltr" style="font-size:1.5rem;letter-spacing:.15em">${Store.code}</b></p><p class="mut" id="ls">${LINKED[Store.cloud] || ''}</p>
+    <p class="mut sm">כדי לחבר עוד מכשיר, פותחים בו את האתר, נכנסים להגדרות ומקלידים את הקוד. כדאי לרשום אותו, כי הוא הדרך היחידה לחבר מכשיר חדש.</p>
+    <div><button class="btn" data-a="unlink">ניתוק המכשיר הזה</button></div>` : `
+    <p class="mut">${Store.cloud === 'gone' ? 'המכשיר הזה התנתק. צריך להקליד את הקוד שוב.' : 'מקבלים קוד של 5 ספרות במכשיר אחד, ומקלידים אותו במכשיר השני. ההתקדמות משני המכשירים מתאחדת, ושום דבר לא נמחק.'}</p>
+    <div class="row"><button class="btn p" data-a="newcode">קבלת קוד חדש</button><button class="btn" data-a="havecode">כבר יש לי קוד</button></div>
+    <p class="mut sm">נשמרת רק ההתקדמות בתרגול, בלי שם ובלי פרטים אישיים.</p>`}</section>`;
+  const linkErr = e => e.status === 403 ? 'הקוד לא נכון. כדאי לבדוק אותו במכשיר השני.' : e.status === 429 ? `היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${e.minutes > 90 ? 'כמה שעות' : e.minutes > 1 ? e.minutes + ' דקות' : 'דקה'}.` : e.status === 503 ? 'אי אפשר ליצור קוד חדש כרגע.' : 'אין חיבור לשירות. אפשר לנסות שוב בעוד רגע.';
+  const cloudText = () => Store.canLink && Store.local ? 'ההתקדמות נשמרת במכשיר הזה. אפשר גם לשמור אותה בקובץ.' : !Store.local ? (Store.cloud === 'ok' ? 'הדפדפן חוסם שמירה במכשיר, אבל ההתקדמות נשמרת בחשבון שלך.' : 'הדפדפן חוסם שמירה במכשיר. כדי לא לאבד התקדמות, שמור גיבוי לפני סגירת הדף.') : CLOUD[Store.cloud];
   function prefsView() {
     const s = st().settings;
     return `<div class="wrap nar"><h1>הגדרות</h1>
     <fieldset><legend>תצוגה</legend><div class="chips">${[['auto', 'לפי המכשיר'], ['light', 'בהיר'], ['dark', 'כהה']].map(([k, t]) => `<button class="chip" data-a="theme" data-v="${k}" aria-pressed="${s.theme === k}">${t}</button>`).join('')}</div></fieldset>
     <fieldset><legend>אחרי תשובה נכונה</legend><div class="chips"><button class="chip" data-a="auto" data-v="" aria-pressed="${!s.auto}">להמתין ללחיצה</button><button class="chip" data-a="auto" data-v="1" aria-pressed="${!!s.auto}">לעבור לבד לשאלה הבאה</button></div></fieldset>
+    ${linkBox()}
     <section class="stack"><h2>שמירה וגיבוי</h2><p class="mut" id="cl">${cloudText()}</p>
     <div class="row"><button class="btn" data-a="export">שמירת קובץ גיבוי</button><button class="btn" data-a="copy">העתקת הגיבוי</button></div>
     <div class="row"><button class="btn" data-a="pickfile">שחזור מקובץ</button><button class="btn" data-a="paste">שחזור מטקסט</button><input type="file" id="fi" accept=".json,application/json,text/plain" hidden></div>
@@ -466,11 +476,21 @@
     dprac() { begin({ mode: 'concepts', n: 20, diff: 0, code: 'yes', concepts: dictItems().map(c => c.id) }); },
     tab(b) { tab = b.dataset.v; render(); $(`[data-a=tab][data-v=${tab}]`).focus({ preventScroll: true }); }, range(b) { range = +b.dataset.v; const y = scrollY; render(); window.scrollTo(0, y); $(`[data-a=range][data-v="${range}"]`).focus({ preventScroll: true }); },
     theme(b) { st().settings.theme = b.dataset.v; Store.save(); applyTheme(); render(); }, auto(b) { st().settings.auto = !!b.dataset.v; Store.save(); render(); },
+    async newcode(b) { b.disabled = true; try { await Store.newCode(); render(); } catch (e) { b.disabled = false; toast(linkErr(e)); } },
+    havecode() { dialog('<form class="stack l" id="cf"><h2>חיבור עם קוד</h2><label for="ci">הקוד שמופיע בהגדרות במכשיר השני</label><input id="ci" type="text" inputmode="numeric" autocomplete="off" maxlength="5" dir="ltr" placeholder="5 ספרות"><p class="mut" id="ce" role="alert"></p><p class="mut sm">ההתקדמות שכבר יש במכשיר הזה תתווסף להתקדמות של הקוד.</p><div class="row"><button class="btn p" type="submit">חיבור</button><button class="btn" type="button" data-a="close">ביטול</button></div></form>'); $('#ci').focus(); },
+    unlink() { dialog(`<div class="stack l"><h2>לנתק את המכשיר הזה?</h2><p>ההתקדמות תישאר כאן, אבל לא תתעדכן יותר במכשירים האחרים. כדי להתחבר שוב צריך את הקוד <b class="num" dir="ltr">${Store.code}</b>.</p><div class="row"><button class="btn p" data-a="unlink2">ניתוק</button><button class="btn" data-a="close">ביטול</button></div></div>`); }, unlink2() { dlg.close(); Store.unlink(); render(); },
     export: exportFile, async copy() { if (await copyText(E.backup(st(), Date.now()))) toast('הגיבוי הועתק.'); else copyDialog('סמן את הטקסט והעתק אותו.'); }, async copy2() { toast(await copyText($('#bt').value) ? 'הגיבוי הועתק.' : 'סמן את הטקסט והעתק אותו ידנית.'); }, pickfile() { $('#fi').click(); },
     paste() { dialog('<div class="stack l"><h2>שחזור מטקסט</h2><textarea id="pt" aria-label="הדבקת טקסט הגיבוי" placeholder="{&quot;app&quot;:&quot;CyberQuiz&quot;…"></textarea><div class="row"><button class="btn p" data-a="paste2">המשך</button><button class="btn" data-a="close">ביטול</button></div></div>'); }, paste2() { restore($('#pt').value); },
-    reset() { dialog('<div class="stack l"><h2>למחוק את כל ההתקדמות?</h2><p>אי אפשר לבטל את הפעולה. אם יש ספק, כדאי לשמור קודם קובץ גיבוי.</p><div class="row"><button class="btn d" data-a="reset2">כן, למחוק הכול</button><button class="btn" data-a="export">שמירת גיבוי קודם</button><button class="btn" data-a="close">ביטול</button></div></div>'); }, reset2() { dlg.close(); Store.reset(Date.now()); toast('ההתקדמות אופסה.'); go('home'); }
+    reset() { dialog('<div class="stack l"><h2>למחוק את כל ההתקדמות?</h2><p>אי אפשר לבטל את הפעולה. אם יש ספק, כדאי לשמור קודם קובץ גיבוי.</p>' + (Store.code ? '<p>המחיקה תחול גם על שאר המכשירים שמחוברים לקוד.</p>' : '') + '<div class="row"><button class="btn d" data-a="reset2">כן, למחוק הכול</button><button class="btn" data-a="export">שמירת גיבוי קודם</button><button class="btn" data-a="close">ביטול</button></div></div>'); }, reset2() { dlg.close(); Store.reset(Date.now()); toast('ההתקדמות אופסה.'); go('home'); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && ACT[b.dataset.a]) ACT[b.dataset.a](b); });
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'cf') return; e.preventDefault();
+    const code = $('#ci').value.trim(), msg = t => { const n = $('#ce'); if (n) n.textContent = t; }, b = $('#cf button[type=submit]');
+    if (!/^\d{5}$/.test(code)) return msg('הקוד הוא 5 ספרות.');
+    b.disabled = true; msg('מתחבר…');
+    try { await Store.useCode(code); dlg.close(); toast('המכשיר מחובר.'); render(); } catch (x) { b.disabled = false; msg(linkErr(x)); }
+  });
   document.addEventListener('input', e => { const t = e.target; if (t.id === 'ds') { df.q = t.value; df.lim = 40; redrawDict(); } else if (t.dataset.in) form[t.dataset.in] = t.value; });
   document.addEventListener('change', e => {
     const t = e.target;
@@ -528,7 +548,7 @@
     try { bank = E.makeBank(await loadBank()); }
     catch (e) { main.innerHTML = '<div class="empty"><h1>מאגר השאלות לא נטען</h1><p class="mut">כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.</p><button class="btn p" id="rt">ניסיון נוסף</button></div>'; $('#rt').onclick = start; return; }
     Store.onchange = kind => {
-      if (kind === 'status') { const c = $('#cl'); if (c) c.textContent = cloudText(); return; }
+      if (kind === 'status') { const c = $('#cl'); if (c) c.textContent = cloudText(); const l = $('#lk'); if (l) l.outerHTML = linkBox(); return; }
       applyTheme(); // progress arrived from another device: refresh quiet screens only
       if (['home', 'progress', 'practice'].includes(route.split('-')[0]) && !dlg.open) { const y = scrollY; render(); window.scrollTo(0, y); }
     };
