@@ -34,7 +34,7 @@
 {"id":"cs.get","s":["cs"],"n":"get accessor","sub":"members","d":1,"t":"הקוד שרץ כאשר קוראים ערך של Property","u":"Property Area שמחושב מחדש בכל קריאה מרוחב כפול גובה","x":["cs.property"],"al":["Get"]},
 {"id":"cs.set","s":["cs"],"n":"set accessor","sub":"members","d":1,"t":"הקוד שרץ כאשר משימים ערך ל־Property, והערך החדש זמין בו בשם value","u":"המקום שבו זורקים Exception כשמנסים להציב מחיר שלילי","x":["cs.property"],"al":["Set"]},
 {"id":"cs.partial","s":["cs"],"n":"Partial Class","sub":"members","d":2,"t":"חלוקת הגדרה של Type אחד לכמה קבצים שמאוחדים ב־Compilation","u":"הפרדה בין קוד שהמעצב הגרפי מייצר לקוד שכותב המתכנת"},
-{"id":"cs.extension","s":["cs"],"n":"Extension Method","sub":"members","d":2,"t":"Method סטטית שנקראת כאילו היא שייכת ל־Type קיים, בזכות this בפרמטר הראשון","u":"הוספת \"hello\".WordCount() בלי לשנות את ה־Class string"},
+{"id":"cs.extension","s":["cs"],"n":"Extension Method","sub":"members","d":2,"t":"פונקציה סטטית שנקראת כאילו היא שייכת ל־Type קיים, בזכות this בפרמטר הראשון","u":"הוספת \"hello\".WordCount() בלי לשנות את ה־Class string"},
 {"id":"cs.encaps","s":["cs"],"n":"Encapsulation","sub":"oop","d":1,"t":"הסתרת המצב הפנימי וחשיפת גישה מבוקרת אליו בלבד","u":"יתרת חשבון שמשתנה רק דרך Deposit ו־Withdraw שבודקות תקינות","x":["cs.abstraction"]},
 {"id":"cs.abstraction","s":["cs"],"n":"Abstraction","sub":"oop","d":2,"t":"חשיפת מה שרכיב עושה תוך השמטת הפרטים כיצד הוא עושה זאת","u":"קוד שמשתמש ב־IStorage.Save בלי לדעת אם מדובר בקובץ או בענן","x":["cs.encaps","cs.interface"]},
 {"id":"cs.inherit","s":["cs"],"n":"Inheritance","sub":"oop","d":1,"t":"מנגנון שבו Type נגזר מקבל את חבריו של Type בסיס ויכול להרחיבם","u":"ה־Class Dog מקבלת את Eat() מ־Animal בלי לכתוב אותה שוב"},
