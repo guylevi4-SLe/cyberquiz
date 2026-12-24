@@ -122,7 +122,7 @@
     const level = !n ? 0 : avg < 0.3 ? 1 : avg >= 0.75 && n >= Math.max(Math.min(5, qs.length), Math.ceil(qs.length * 0.4)) ? 3 : 2;
     return { level, practiced: n, total: qs.length, avg, by };
   }
-  const inMistakes = it => !!(it && (it.wr || it.f));
+  const inMistakes = (it, what) => !!(it && (what === 'wr' ? it.wr : what === 'f' ? it.f : it.wr || it.f)); // wr: answered wrong, f: flagged by hand
   const isDue = (it, now) => !!(it && it.due && it.due <= now && (it.n || it.qn));
 
   /* ---------- concept questions, generated from the concept bank ---------- */
@@ -237,8 +237,14 @@
       (!o.diff || q.d === o.diff) && (o.code === 'no' ? !q.code : o.code === 'only' ? !!q.code : true) && (!o.concepts || q.c.some(c => o.concepts.includes(c))));
   }
   function filterC(bank, o) {
-    return bank.concepts.filter(c => (!o.subjects || !o.subjects.length || c.s.some(s => o.subjects.includes(s))) && (!o.subs || !o.subs.length || c.s.some(s => o.subs.includes(s + '/' + c.sub))) &&
+    const own = o.mode === 'mistakes'; // counted once, under its main subject, so that the subjects add up to the total
+    return bank.concepts.filter(c => (!o.subjects || !o.subjects.length || (own ? o.subjects.includes(c.s[0]) : c.s.some(s => o.subjects.includes(s)))) && (!o.subs || !o.subs.length || c.s.some(s => o.subs.includes(s + '/' + c.sub))) &&
       (!o.diff || c.d === o.diff) && (!o.concepts || o.concepts.includes(c.id)));
+  }
+  function mistakes(st, bank, o) { // what the mistakes mode has to offer; o.what: 'wr', 'f' or both
+    o = Object.assign({}, o, { mode: 'mistakes' });
+    return filterQ(bank, o).filter(q => inMistakes(st.items[q.id], o.what)).map(q => ({ k: 'q', id: q.id, s: q.s, due: st.items[q.id].due || 0 }))
+      .concat(filterC(bank, o).filter(c => inMistakes(st.concepts[c.id], o.what)).map(c => ({ k: 'c', id: c.id, s: c.s[0], due: st.concepts[c.id].due || 0 })));
   }
   const evidence = c => c ? c.n + c.qn : 0;
   function priorityBoost(st, bank, cid) { const c = bank.c.get(cid); if (!c || !c.p) return 1; const e = evidence(st.concepts[cid]); return e < 5 ? 5 : conceptLevel(st.concepts[cid]) < 3 ? 2 : 1; }
@@ -268,9 +274,7 @@
   function newSession(st, bank, opt, now) {
     const s = { id: uid(), kind: 'practice', opt, main: 0, seq: [], rep: [], pos: -1, t: now };
     if (opt.mode === 'mistakes') {
-      const qs = filterQ(bank, opt).filter(q => inMistakes(st.items[q.id])).map(q => ({ k: 'q', id: q.id, due: st.items[q.id].due || 0 }));
-      const cs = filterC(bank, opt).filter(c => inMistakes(st.concepts[c.id])).map(c => ({ k: 'c', id: c.id, due: st.concepts[c.id].due || 0 }));
-      s.pool = shuffle(qs.concat(cs)).sort((a, b) => a.due - b.due).slice(0, opt.n).map(x => ({ k: x.k, id: x.id }));
+      s.pool = shuffle(mistakes(st, bank, opt)).sort((a, b) => a.due - b.due).slice(0, opt.n).map(x => ({ k: x.k, id: x.id }));
       s.pool = shuffle(s.pool); s.total = s.pool.length;
     } else {
       const avail = opt.mode === 'concepts' ? filterC(bank, opt).length : filterQ(bank, opt).length + (opt.mode === 'smart' ? 1000 : 0);
@@ -369,8 +373,8 @@
   }
   function overview(st, bank, now) {
     const t = totals(st), o = { t, unique: 0, dueQ: 0, dueC: 0, mistakes: 0, cLevels: [0, 0, 0, 0], cUnique: 0, mistakesC: 0 };
-    bank.questions.forEach(q => { const it = st.items[q.id]; if (!it) return; if (it.n) o.unique++; if (isDue(it, now)) o.dueQ++; if (inMistakes(it)) o.mistakes++; });
-    bank.concepts.forEach(c => { const it = st.concepts[c.id]; o.cLevels[conceptLevel(it)]++; if (!it) return; if (it.n) o.cUnique++; if (isDue(it, now)) o.dueC++; if (inMistakes(it)) o.mistakesC++; });
+    bank.questions.forEach(q => { const it = st.items[q.id]; if (!it) return; if (it.n) o.unique++; if (isDue(it, now)) o.dueQ++; if (inMistakes(it, 'wr')) o.mistakes++; });
+    bank.concepts.forEach(c => { const it = st.concepts[c.id]; o.cLevels[conceptLevel(it)]++; if (!it) return; if (it.n) o.cUnique++; if (isDue(it, now)) o.dueC++; if (inMistakes(it, 'wr')) o.mistakesC++; });
     return o;
   }
   function subjectStats(st, bank) {
@@ -449,5 +453,5 @@
     });
     return s;
   }
-  return { rnd, DAY, shuffle, uid, dayKey, dayStart, makeBank, newState, normalize, review, recordQuestion, recordConcept, toggleFlag, itemLevel, conceptLevel, groupLevel, inMistakes, isDue, TYPES, conceptTypes, genConcept, view, gloss, filterQ, filterC, newSession, advance, answer, remaining, newExam, submitExam, totals, overview, subjectStats, weaknesses, mergeInto, mergeRec, parseBackup, backup, stable, toDocs, docKeys, fromDocs, subjOf };
+  return { rnd, DAY, shuffle, uid, dayKey, dayStart, makeBank, newState, normalize, review, recordQuestion, recordConcept, toggleFlag, itemLevel, conceptLevel, groupLevel, inMistakes, mistakes, isDue, TYPES, conceptTypes, genConcept, view, gloss, filterQ, filterC, newSession, advance, answer, remaining, newExam, submitExam, totals, overview, subjectStats, weaknesses, mergeInto, mergeRec, parseBackup, backup, stable, toDocs, docKeys, fromDocs, subjOf };
 });

@@ -42,6 +42,7 @@ body.focus nav.main{visibility:visible}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:6px 15px;border-radius:22px;border:1px solid var(--line2);background:var(--card);cursor:pointer}
+.chip:disabled{opacity:.5;cursor:default}.chip .num{font-weight:600;margin-inline-start:4px}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 fieldset{border:0;margin:0;padding:0;min-width:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 input[type=search],input[type=number],input[type=text],select,textarea{min-height:46px;border:1px solid var(--line2);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px;width:100%}

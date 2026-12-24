@@ -108,7 +108,7 @@
     topic: ['תרגול לפי נושא', 'בחירת נושא אחד או יותר, ואפשר להתמקד בתתי נושאים.', 'layers'],
     mixed: ['תרגול מעורב', 'שאלות מכל הנושאים במידה שווה.', 'play'],
     concepts: ['תרגול מושגים', 'משמעות, תפקיד, זיהוי במצב אמיתי והבדלים בין מושגים דומים.', 'idea'],
-    mistakes: ['חזרה על טעויות', 'שאלות ומושגים שטעית בהם, ומה שסימנת בעצמך.', 'redo'],
+    mistakes: ['חזרה על טעויות', 'שאלות ומושגים שטעית בהם, לפי נושא, ומה שסימנת בעצמך.', 'redo'],
     exam: ['סימולציית מיון', 'תשובות והסברים רק בסוף, עם הגבלת זמן לבחירתך.', 'clock']
   };
   function modeList() {
@@ -159,14 +159,23 @@
     if (!keep || !form || form.mode !== mode) { const p = (st().settings.last || {})[mode] || {}; form = Object.assign({ mode, n: mode === 'exam' ? 40 : 20, diff: 0, code: 'yes', subjects: [], subs: [], time: 'q60', minutes: 40 }, p, { mode }); }
     const f = form, chip = (k, v, t) => { const on = Array.isArray(f[k]) ? f[k].includes(v) : f[k] === v; return `<button type="button" class="chip" data-a="set" data-k="${k}" data-v="${esc(v)}" aria-pressed="${on}">${t}</button>`; };
     const o = E.overview(st(), bank, Date.now()), isC = mode === 'concepts';
-    const opt = toOpt(f); let avail, miss = mode === 'mistakes';
-    if (miss) avail = E.filterQ(bank, opt).filter(q => E.inMistakes(st().items[q.id])).length + E.filterC(bank, opt).filter(c => E.inMistakes(st().concepts[c.id])).length;
+    let avail, miss = mode === 'mistakes', missUi = '';
+    if (miss) {
+      const list = (what, all) => E.mistakes(st(), bank, all ? { what } : { what, diff: f.diff, code: f.code }), tot = { wr: list('wr', 1).length, f: list('f', 1).length };
+      if (!['wr', 'f', 'all'].includes(f.what) || (f.what !== 'all' && !tot[f.what]) || !tot.f) f.what = tot.wr || !tot.f ? 'wr' : 'f';
+      const by = {}; list(f.what).forEach(x => { by[x.s] = (by[x.s] || 0) + 1; }); const sum = Object.values(by).reduce((a, b) => a + b, 0);
+      if (!keep) f.subjects = f.subjects.filter(s => by[s]); // a subject chosen last time that has nothing left
+      const c = n => ` <b class="num">${n}</b>`;
+      missUi = (tot.f ? `<fieldset><legend>על מה לחזור</legend><div class="chips">${tot.wr ? chip('what', 'wr', 'טעויות' + c(tot.wr)) : ''}${chip('what', 'f', 'מה שסימנתי בדגל' + c(tot.f))}${tot.wr ? chip('what', 'all', 'שניהם' + c(list('all', 1).length)) : ''}</div></fieldset>` : '') +
+        `<fieldset><legend>נושאים</legend><div class="chips"><button type="button" class="chip" data-a="set" data-k="subjects" data-v="" aria-pressed="${!f.subjects.length}">כל הנושאים${c(sum)}</button>${bank.subjects.map(s => chip('subjects', s.id, rich(s.name) + c(by[s.id] || 0)).replace('<button', by[s.id] || f.subjects.includes(s.id) ? '<button' : '<button disabled')).join('')}</div><p class="mut sm" style="margin-top:10px">המספר ליד כל נושא הוא כמה ${f.what === 'wr' ? 'טעויות מחכות' : 'פריטים מחכים'} בו לחזרה, שאלות ומושגים יחד. אפשר לבחור כמה נושאים.</p></fieldset>`;
+    }
+    const opt = toOpt(f); if (miss) avail = E.mistakes(st(), bank, opt).length;
     else avail = (isC ? E.filterC : E.filterQ)(bank, opt).length;
-    if (miss && !(o.mistakes + o.mistakesC)) return `<div class="wrap nar"><h1>${MODES[mode][0]}</h1><div class="card empty"><h2>אין כרגע טעויות לחזרה</h2><p class="mut">שאלות ומושגים שתטעה בהם, או שתסמן בדגל בזמן התרגול, יחכו לך כאן.</p><a class="btn p" href="#setup-smart">לתרגול חכם</a></div></div>`;
+    if (miss && !E.mistakes(st(), bank, {}).length) return `<div class="wrap nar"><h1>${MODES[mode][0]}</h1><div class="card empty"><h2>אין כרגע טעויות לחזרה</h2><p class="mut">שאלות ומושגים שתטעה בהם, או שתסמן בדגל בזמן התרגול, יחכו לך כאן.</p><a class="btn p" href="#setup-smart">לתרגול חכם</a></div></div>`;
     const need = mode === 'topic' && !f.subjects.length;
     const subsUi = mode === 'topic' && f.subjects.length ? `<fieldset><legend>תתי נושאים <span class="mut sm">(ללא בחירה: הכול)</span></legend>${f.subjects.map(s => `<div class="stack" style="margin-bottom:14px"><span class="mut sm">${rich(bank.subjectName[s])}</span><div class="chips">${Object.keys(bank.subs[s]).filter(k => bank.questions.some(q => q.s === s && q.sub === k)).map(k => chip('subs', s + '/' + k, rich(bank.subName(s, k)))).join('')}</div></div>`).join('')}</fieldset>` : '';
     return `<div class="wrap nar"><div class="stack"><h1>${MODES[mode][0]}</h1><p class="mut">${MODES[mode][1]}</p></div>
-    <div class="stack l">
+    <div class="stack l">${missUi}
     ${['topic', 'concepts', 'exam'].includes(mode) ? `<fieldset><legend>נושאים${mode === 'topic' ? '' : ' <span class="mut sm">(ללא בחירה: הכול)</span>'}</legend><div class="chips">${bank.subjects.map(s => chip('subjects', s.id, rich(s.name))).join('')}</div></fieldset>${subsUi}` : ''}
     <fieldset><legend>כמה שאלות</legend><div class="chips">${(mode === 'exam' ? [20, 40, 60, 80] : [10, 20, 30, 50]).map(n => chip('n', n, n)).join('')}</div></fieldset>
     <fieldset><legend>רמת קושי</legend><div class="chips">${DIFF.map((d, i) => chip('diff', i, i === 0 && ['exam', 'mistakes'].includes(mode) ? 'כל הרמות' : d)).join('')}</div></fieldset>
@@ -178,7 +187,8 @@
   }
   function toOpt(f) {
     const o = { mode: f.mode, n: f.n, diff: f.diff, code: f.code };
-    if (['topic', 'concepts', 'exam'].includes(f.mode)) o.subjects = f.subjects;
+    if (['topic', 'concepts', 'exam', 'mistakes'].includes(f.mode)) o.subjects = f.subjects;
+    if (f.mode === 'mistakes') o.what = f.what;
     if (f.mode === 'topic') { o.subs = f.subs.filter(x => f.subjects.includes(x.split('/')[0])); const c = new Set(o.subs.map(x => x.split('/')[0])); if (o.subs.length) f.subjects.filter(s => !c.has(s)).forEach(s => Object.keys(bank.subs[s]).forEach(k => o.subs.push(s + '/' + k))); }
     if (f.concepts) o.concepts = f.concepts;
     if (f.mode === 'exam') { const m = Math.min(300, Math.max(1, Math.round(+f.minutes) || 40)); o.minutes = f.time === 'none' ? 0 : f.time === 'own' ? m : Math.round(Math.min(f.n, E.filterQ(bank, o).length) * (f.time === 'q90' ? 1.5 : 1)); }
@@ -204,7 +214,7 @@
     else if (k === 'prio') begin(Object.assign(base, { mode: 'concepts', concepts: bank.concepts.filter(c => c.p).map(c => c.id) }));
     else if (k === 'con') begin(Object.assign(base, { mode: 'topic', n: 10, concepts: [x] }));
     else if (k === 'conq') begin(Object.assign(base, { mode: 'concepts', concepts: [x] }));
-    else if (k === 'mist') begin({ mode: 'mistakes', n: 20, diff: 0, code: 'yes' });
+    else if (k === 'mist') begin({ mode: 'mistakes', what: 'wr', n: 20, diff: 0, code: 'yes' });
   }
 
   /* ---------- a question ---------- */
@@ -480,8 +490,8 @@
 
   /* ---------- events ---------- */
   const ACT = {
-    set(b) { const k = b.dataset.k; let v = b.dataset.v; if (['n', 'diff'].includes(k)) v = +v; if (Array.isArray(form[k])) form[k] = form[k].includes(v) ? form[k].filter(x => x !== v) : form[k].concat([v]); else form[k] = v; const y = scrollY; main.innerHTML = setup(form.mode, true); window.scrollTo(0, y); const n = [...main.querySelectorAll('[data-a=set]')].find(x => x.dataset.k === k && x.dataset.v === b.dataset.v); n && n.focus({ preventScroll: true }); },
-    start() { const f = form, s = st().settings; s.last = Object.assign({}, s.last, { [f.mode]: { n: f.n, diff: f.diff, code: f.code, subjects: f.subjects, subs: f.subs, time: f.time, minutes: f.minutes } }); begin(toOpt(f)); },
+    set(b) { const k = b.dataset.k; let v = b.dataset.v; if (['n', 'diff'].includes(k)) v = +v; if (Array.isArray(form[k])) form[k] = !v ? [] : form[k].includes(v) ? form[k].filter(x => x !== v) : form[k].concat([v]); else form[k] = v; const y = scrollY; main.innerHTML = setup(form.mode, true); window.scrollTo(0, y); const n = [...main.querySelectorAll('[data-a=set]')].find(x => x.dataset.k === k && x.dataset.v === b.dataset.v); n && n.focus({ preventScroll: true }); },
+    start() { const f = form, s = st().settings; s.last = Object.assign({}, s.last, { [f.mode]: { n: f.n, diff: f.diff, code: f.code, what: f.what, subjects: f.subjects, subs: f.subs, time: f.time, minutes: f.minutes } }); begin(toOpt(f)); },
     rec(b) { if (dlg.open) dlg.close(); recommend(b.dataset.v); }, pend() { dlg.close(); const p = pending; pending = null; p && p(); }, close() { dlg.close(); },
     ans(b) { choose(+b.dataset.v); }, next, back() { turn(-1); }, fwd() { turn(1); }, now() { look = null; render(); window.scrollTo(0, 0); }, leave() { look = null; go('home'); toast('נשמר. אפשר להמשיך מדף הבית.'); }, again() { begin(Object.assign({}, st().active.opt)); },
     flag(b) { const on = E.toggleFlag(st(), b.dataset.k, b.dataset.v, Date.now()); Store.save([b.dataset.k + '-' + E.subjOf(b.dataset.v)]); b.setAttribute('aria-pressed', on); toast(on ? 'סומן לחזרה.' : 'הסימון הוסר.'); },
