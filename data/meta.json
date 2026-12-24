@@ -113,7 +113,8 @@
    "hash": "Hashing ושמירת סיסמאות",
    "crypto": "Encryption, Encoding ו־Certificates",
    "defense": "מערכות הגנה",
-   "ops": "מהלך תקיפה ו־Incident Response"
+   "ops": "מהלך תקיפה ו־Incident Response",
+   "tools": "כלי בדיקה ותקיפה"
   },
   "web": {
    "http": "HTTP ו־HTTPS",
@@ -1156,6 +1157,27 @@
   "cy176",
   "cy177",
   "cy184",
-  "cy187"
+  "cy187",
+  "cy206",
+  "cy209",
+  "cy212",
+  "cy214",
+  "cy220",
+  "cy221",
+  "cy226",
+  "cy227",
+  "cy228",
+  "cy229",
+  "cy230",
+  "cy231",
+  "cy233",
+  "cy238",
+  "cy242",
+  "cy247",
+  "cy255",
+  "cy256",
+  "cy257",
+  "cy260",
+  "cy262"
  ]
 }

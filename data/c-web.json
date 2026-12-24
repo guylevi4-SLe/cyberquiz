@@ -60,7 +60,7 @@
 {"id":"web.rxss","s":["web"],"n":"Reflected XSS","sub":"attack","d":2,"t":"הזרקת סקריפט שמוחזר מיד בתשובה לבקשה הכוללת אותו","u":"קישור לחיפוש שמריץ קוד רק אצל מי שלחץ עליו","al":["Reflected"]},
 {"id":"web.dxss","s":["web"],"n":"DOM-Based XSS","sub":"attack","d":3,"t":"הזרקה שמתרחשת כשקוד בצד הלקוח מעביר קלט לא מהימן ל־Sink מסוכן","u":"קריאת location.hash והצבתו ב־innerHTML, בלי שהערך יגיע לשרת","al":["DOM-Based"]},
 {"id":"web.csrf","s":["web"],"n":"CSRF","sub":"attack","d":2,"t":"גרימה לדפדפן של משתמש מחובר לשלוח בקשה שלא התכוון אליה","u":"דף זדוני ששולח טופס העברת כסף, וה־Cookie מצורף מעצמו"},
-{"id":"web.sqli","s":["web"],"n":"SQL Injection","sub":"attack","d":1,"t":"החדרת קלט שמשנה את מבנה ה־Query ל־Database","u":"הקלט ' OR '1'='1 בשדה התחברות. Prepared Statements מונעים זאת"},
+{"id":"web.sqli","s":["web"],"n":"SQL Injection","sub":"attack","d":1,"t":"החדרת קלט שמשנה את מבנה ה־Query ל־Database","u":"הקלט ' OR '1'='1 בשדה התחברות. Prepared Statements מונעים זאת","x":["cy.sqlmap"]},
 {"id":"web.cmdi","s":["web"],"n":"Command Injection","sub":"attack","d":2,"t":"החדרת קלט שמורץ כפקודת מערכת בשרת","u":"שדה \"כתובת לבדיקת ping\" שמקבל 8.8.8.8; id"},
 {"id":"web.traversal","s":["web"],"n":"Path Traversal","sub":"attack","d":2,"t":"שימוש ברצפים כמו ../ כדי לקרוא קבצים מחוץ לתיקייה המותרת","u":"הורדת /etc/passwd דרך פרמטר של שם תמונה","x":["web.lfi"]},
 {"id":"web.lfi","s":["web"],"n":"LFI","sub":"attack","d":3,"t":"גרימה ליישום לכלול ולפעמים להריץ קובץ שכבר נמצא בשרת","u":"הפרמטר page= שמוביל ל־include של קובץ Log עם קוד PHP","x":["web.traversal"]},
