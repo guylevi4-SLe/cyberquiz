@@ -77,7 +77,26 @@
   const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
   const lv = (l, t) => `<span class="lv l${l}">${ic('l' + l)}${t || LV[l]}</span>`;
   const bar = by => { const n = by.reduce((a, b) => a + b, 0) || 1; return `<div class="bar" role="img" aria-label="${[3, 2, 1, 0].map(i => by[i] + ' ' + LV[i]).join(', ')}">${[3, 2, 1, 0].filter(i => by[i]).map(i => `<i class="b${i}" style="flex:${by[i] / n}"></i>`).join('')}</div>`; };
+  /* what each colour says about one question (q) or one concept (c), next to the percentage people compare it with */
+  const KEY = {
+    q: ['עוד לא ענית על השאלה', 'טעית בפעם האחרונה שענית', 'ענית נכון, וצריך לענות נכון שוב ביום אחר', 'ענית נכון שוב ביום אחר, אז זה נשמר בזיכרון'],
+    c: ['עוד לא תרגלת את המושג', 'היו טעויות, ועוד אין מספיק תשובות נכונות', 'יש תשובות נכונות, וצריך עוד, גם ביום אחר', 'לפחות שלוש תשובות נכונות, בשני ימים שונים']
+  };
+  const COLOR = ['אפור', 'אדום', 'צהוב', 'ירוק'];
   const legend = () => `<div class="legend">${[0, 1, 2, 3].map(i => lv(i)).join('')}</div>`;
+  const key = k => `<div class="key"><p>אחוז ההצלחה אומר כמה מהתשובות היו נכונות. הצבע אומר אם זה גם נשמר בזיכרון, ולכן אפשר להצליח הרבה ועדיין להיות בצהוב.</p><ul>${[3, 2, 1, 0].map(i => `<li>${lv(i, COLOR[i])}<span><b>${LV[i]}:</b> ${KEY[k][i]}</span></li>`).join('')}</ul></div>`;
+  const ONE = ['', 'אחת אדומה', 'אחת צהובה', 'אחת ירוקה'], MANY = ['', 'אדומות', 'צהובות', 'ירוקות'];
+  const counts = by => by[1] + by[2] + by[3] === 0 ? '' : `<span class="cnt">${[3, 2, 1].filter(i => by[i]).map(i => lv(i, `<span>${nq(by[i], ONE[i], MANY[i])}</span>`)).join('')}</span>`;
+  function toGreen(g) {
+    if (!g.practiced) return '';
+    if (g.level === 3) return '<span class="mut sm">הנושא בירוק. חזרה מדי פעם תשמור עליו.</span>';
+    const steps = [
+      g.fresh && `לענות נכון על ${nq(g.fresh, 'שאלה חדשה אחת', 'שאלות חדשות')}`,
+      g.again && `לענות נכון שוב, ביום אחר, על ${nq(g.again, 'שאלה צהובה אחת', 'שאלות צהובות')}`,
+      g.red && `להעביר לירוק גם ${nq(g.red, 'שאלה אדומה אחת', 'שאלות אדומות')}`
+    ].filter(Boolean);
+    return `<span class="sm"><b>כדי להגיע לירוק:</b> ${steps.join(', ואז ')}.</span>`;
+  }
   const fdate = t => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }) + ' ' + new Date(t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
   const dur = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
   const nq = (n, one, many) => n === 1 ? one : `<span class="num">${n}</span> ${many}`;
@@ -380,8 +399,9 @@
   let tab = 'q', range = 30;
   function subjects(open) {
     return `<div>${E.subjectStats(st(), bank).map(s => {
-      const head = `<span class="row sb"><b>${rich(s.name)}</b><span class="row" style="gap:14px"><span class="mut sm num">${s.acc[0] ? `${pct(s.acc[1], s.acc[0])}% הצלחה, ` : ''}${s.practiced} מתוך ${s.total} תורגלו</span>${lv(s.level)}</span></span>${bar(s.by)}`;
-      if (!open) return `<div class="subj" style="display:grid;gap:8px">${head}</div>`;
+      const brief = `<span class="row sb"><b>${rich(s.name)}</b><span class="row" style="gap:14px"><span class="mut sm num">${s.acc[0] ? `${pct(s.acc[1], s.acc[0])}% הצלחה, ` : ''}${s.practiced} מתוך ${s.total} תורגלו</span>${lv(s.level)}</span></span>${bar(s.by)}`;
+      if (!open) return `<div class="subj" style="display:grid;gap:8px">${brief}</div>`;
+      const head = `<span class="row sb"><b>${rich(s.name)}</b>${lv(s.level)}</span>${bar(s.by)}${counts(s.by)}<span class="mut sm num">${s.acc[0] ? `${pct(s.acc[1], s.acc[0])}% מהתשובות היו נכונות. ` : ''}תרגלת ${s.practiced} מתוך ${s.total} שאלות.</span>${toGreen(s)}`;
       return `<details class="subj"><summary>${head}</summary><div class="subs">${s.subs.map(x => `<div class="sub"><span>${rich(x.name)} <span class="mut sm num">${x.practiced}/${x.total}</span></span>${bar(x.by)}${lv(x.level)}</div>`).join('')}<div><button class="btn" data-a="rec" data-v="subj:${s.id}">תרגול ${rich(s.name)}</button></div></div></details>`;
     }).join('')}</div>`;
   }
@@ -425,17 +445,17 @@
     return `<details class="acc"><summary>היסטוריית תשובות אחרונות</summary><ul class="list">${all.slice(0, 60).map(([t, id, a]) => { const q = kind === 'q' ? bank.q.get(id) : bank.c.get(id); return `<li><div class="g">${kind === 'q' ? rich(q.q) : `<bdi dir="ltr">${esc(q.n)}</bdi>`}<p class="mut sm">${fdate(t)}, ${rich(bank.subjectName[kind === 'q' ? q.s : q.s[0]])}${kind === 'q' && a > 0 && q.a[a] ? '. בחרת: ' + rich(q.a[a]) : ''}</p></div>${lv(a === 0 ? 3 : 1, a === 0 ? 'נכון' : a === -1 ? 'לא יודע' : 'שגוי')}</li>`; }).join('')}</ul></details>`;
   }
   const kp = (t, v, s) => `<div><dt>${t}</dt><dd class="num">${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
-  const explain = `<details class="acc"><summary>איך מחושבת השליטה</summary><div class="stack mut"><p>שאלה נחשבת בשליטה גבוהה רק אחרי תשובה נכונה בשני מועדים מרווחים לפחות מאז הטעות האחרונה. תשובה נכונה אחת נותנת שליטה חלקית.</p><p>נושא מגיע לשליטה גבוהה רק אחרי שתורגלו לפחות 40% מהשאלות שלו, ורובן בשליטה גבוהה.</p><p>מושג מגיע לשליטה גבוהה אחרי לפחות שלוש תשובות נכונות בשני ימים שונים, בלי טעויות טריות. טעות בשאלה רגילה מורידה את השליטה גם במושגים שקשורים אליה.</p><p>המרווח בין חזרות גדל עם כל הצלחה: יום, שלושה ימים, כשבוע, וכן הלאה. טעות מחזירה להתחלה.</p></div></details>`;
+  const explain = `<details class="acc"><summary>איך מחושבת השליטה</summary><div class="stack mut"><p>שאלה נהיית ירוקה אחרי שתי תשובות נכונות, כשהשנייה לפחות יום אחרי הראשונה. חזרה באותו יום לא נספרת. טעות מחזירה את השאלה לאדום.</p><p>הצבע של נושא הוא ממוצע של השאלות שתרגלת בו. הוא אדום כשרובן אדומות, וצהוב באמצע. הוא נהיה ירוק אחרי שתרגלת לפחות 40% מהשאלות שלו, ורובן ירוקות.</p><p>מושג מגיע לשליטה גבוהה אחרי לפחות שלוש תשובות נכונות בשני ימים שונים, בלי טעויות טריות. טעות בשאלה רגילה מורידה את השליטה גם במושגים שקשורים אליה.</p><p>המרווח בין חזרות גדל עם כל הצלחה: יום, שלושה ימים, כשבוע, וכן הלאה. טעות מחזירה להתחלה.</p></div></details>`;
   function progressView() {
     const o = E.overview(st(), bank, Date.now()), w = E.weaknesses(st(), bank), t = o.t, ex = Object.values(st().exams).sort((a, b) => b.t - a.t);
     const seg = `<div class="seg" role="tablist">${[['q', 'שאלות'], ['c', 'מושגים'], ['e', 'סימולציות']].map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}" aria-selected="${tab === k}">${n}</button>`).join('')}</div>`;
     let b;
     if (tab === 'q') b = `<dl class="kpis">${kp('תשובות', t.q)}${kp('שאלות שונות', o.unique, `מתוך ${bank.questions.length}`)}${kp('הצלחה כללית', t.q ? pct(t.qc, t.q) + '%' : '–')}${kp('ממתינות לחזרה', o.dueQ, o.mistakes ? `${o.mistakes} ברשימת הטעויות` : '')}</dl>
-      ${charts('q')}<section class="stack"><h2>שליטה לפי נושא ותת נושא</h2>${legend()}${subjects(true)}${explain}</section>
+      ${charts('q')}<section class="stack"><h2>שליטה לפי נושא ותת נושא</h2>${key('q')}${subjects(true)}${explain}</section>
       <section class="stack"><h2>החולשות המרכזיות</h2>${w.subs.length ? recList(w.subs.slice(0, 6).map(x => [rich(x.name), `${rich(x.sname)}: טעויות ב־${x.wrong} מתוך ${x.practiced} שאלות שתורגלו.`, `sub:${x.s}/${x.sub}`])) : `<p class="mut">${t.q ? 'אין כרגע תת נושא עם שליטה נמוכה.' : 'החולשות יופיעו כאן אחרי שתתחיל לענות.'}</p>`}</section>
       <section class="stack"><h2>המלצות בשבילך</h2>${recList(recs(o, w))}</section>${historyList('q')}`;
     else if (tab === 'c') b = `<dl class="kpis">${kp('תשובות', t.c)}${kp('מושגים שנלמדו', o.cLevels[3], `מתוך ${bank.concepts.length}`)}${kp('הצלחה', t.c ? pct(t.cc, t.c) + '%' : '–', `${o.cUnique} תורגלו ישירות`)}${kp('ממתינים לחזרה', o.dueC)}</dl>
-      ${charts('c')}<section class="stack"><h2>שליטה במושגים</h2>${legend()}${conceptSubjects()}${explain}</section>
+      ${charts('c')}<section class="stack"><h2>שליטה במושגים</h2>${key('c')}${conceptSubjects()}${explain}</section>
       <section class="stack"><h2>מושגים לחיזוק</h2>${w.concepts.length ? `<ul class="list">${w.concepts.slice(0, 10).map(c => `<li><button class="btn q" data-a="con" data-v="${esc(c.id)}"><bdi dir="ltr">${esc(c.n)}</bdi></button>${lv(1)}</li>`).join('')}</ul><button class="btn" data-a="rec" data-v="weakc">תרגול המושגים החלשים</button>` : '<p class="mut">אין כרגע מושגים בשליטה נמוכה.</p>'}</section>${historyList('c')}`;
     else b = ex.length ? `<dl class="kpis">${kp('סימולציות', ex.length)}${kp('ציון אחרון', pct(ex[0].ok, ex[0].n))}${kp('ציון גבוה', Math.max(...ex.map(e => pct(e.ok, e.n))))}${kp('ממוצע', Math.round(ex.reduce((a, e) => a + pct(e.ok, e.n), 0) / ex.length))}</dl><ul class="list">${ex.map(e => `<li><div class="g"><b class="num">ציון ${pct(e.ok, e.n)}</b><p class="mut sm">${fdate(e.t)}, ${+e.ok} מתוך ${+e.n} נכונות, משך <bdi dir="ltr">${dur(e.ms)}</bdi></p></div><a class="btn" href="#result-${esc(encodeURIComponent(e.id))}">פירוט</a></li>`).join('')}</ul>` : '<div class="empty card"><h2>עוד לא עשית סימולציה</h2><p class="mut">הציונים, הזמנים והטעויות של כל סימולציה יישמרו כאן.</p><a class="btn p" href="#setup-exam">לסימולציה ראשונה</a></div>';
     return `<div class="wrap"><h1>ההתקדמות שלך</h1>${seg}${b}</div>`;

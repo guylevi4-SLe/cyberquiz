@@ -119,8 +119,13 @@
     let n = 0, sum = 0; const by = [0, 0, 0, 0];
     qs.forEach(q => { const l = itemLevel(st.items[q.id]); by[l]++; if (l) { n++; sum += [0, 0, 0.5, 1][l]; } });
     const avg = n ? sum / n : 0;
-    const level = !n ? 0 : avg < 0.3 ? 1 : avg >= 0.75 && n >= Math.max(Math.min(5, qs.length), Math.ceil(qs.length * 0.4)) ? 3 : 2;
-    return { level, practiced: n, total: qs.length, avg, by };
+    const need = Math.max(Math.min(5, qs.length), Math.ceil(qs.length * 0.4));
+    const level = !n ? 0 : avg < 0.3 ? 1 : avg >= 0.75 && n >= need ? 3 : 2;
+    /* the way to green: new questions to answer right (they turn yellow), then yellow ones to answer right on another day,
+       and only when those are not enough, red ones to bring all the way to green */
+    const fresh = Math.max(0, need - n), steps = Math.max(0, Math.ceil(1.5 * (n + fresh) - 2 * sum - fresh - 1e-9));
+    const again = Math.min(steps, by[2] + fresh), red = Math.ceil((steps - again) / 2);
+    return { level, practiced: n, total: qs.length, avg, by, fresh, again, red };
   }
   const inMistakes = (it, what) => !!(it && (what === 'wr' ? it.wr : what === 'f' ? it.f : it.wr || it.f)); // wr: answered wrong, f: flagged by hand
   const isDue = (it, now) => !!(it && it.due && it.due <= now && (it.n || it.qn));
